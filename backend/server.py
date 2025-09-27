@@ -45,21 +45,41 @@ class OwnershipShare(str, Enum):
     ONE_THIRD = "1/3"
     ONE_HALF = "1/2"
 
+class PropertyType(str, Enum):
+    OCEANFRONT_VILLA = "oceanfront_villa"
+    MOUNTAIN_CABIN = "mountain_cabin"
+    CITY_PENTHOUSE = "city_penthouse"
+    BEACHFRONT_HOUSE = "beachfront_house"
+
 class Owner(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
+    email: str
     ownership_share: OwnershipShare
     season_preferences: Dict[SeasonPreference, PreferenceLevel]
     holiday_preferences: Dict[str, PreferenceLevel]
     special_dates: List[str] = []  # ISO date strings
+    
+class PropertyCreate(BaseModel):
+    name: str
+    location: str
+    description: str
+    property_type: PropertyType
+    image_url: str
+    amenities: List[str] = []
+    max_occupancy: int = 8
     
 class Property(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
     location: str
     description: str
+    property_type: PropertyType
     image_url: str
+    amenities: List[str] = []
+    max_occupancy: int = 8
     owners: List[Owner] = []
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     
 class ScheduleEntry(BaseModel):
     date: str  # ISO date string
@@ -80,18 +100,30 @@ class ScheduleRequest(BaseModel):
     property_id: str
     year: int = Field(default_factory=lambda: datetime.now().year)
 
-# Sample data
+class OwnerCreate(BaseModel):
+    name: str
+    email: str
+    ownership_share: OwnershipShare
+    season_preferences: Dict[SeasonPreference, PreferenceLevel]
+    holiday_preferences: Dict[str, PreferenceLevel]
+    special_dates: List[str] = []
+
+# Initialize sample properties data
 SAMPLE_PROPERTIES = [
     {
-        "id": "prop_1",
+        "id": "prop_villa_serenity",
         "name": "Villa Serenity",
         "location": "Malibu, California",
-        "description": "Stunning oceanfront villa with infinity pool and private beach access",
+        "description": "Stunning oceanfront villa with infinity pool and private beach access. Experience luxury living with panoramic ocean views and world-class amenities.",
+        "property_type": "oceanfront_villa",
         "image_url": "https://images.unsplash.com/photo-1512917774080-9991f1c4c750",
+        "amenities": ["Infinity Pool", "Private Beach", "Ocean Views", "Wine Cellar", "Home Theater", "Chef's Kitchen"],
+        "max_occupancy": 12,
         "owners": [
             {
-                "id": "owner_1",
+                "id": "owner_sarah",
                 "name": "Sarah Chen",
+                "email": "sarah.chen@email.com",
                 "ownership_share": "1/8",
                 "season_preferences": {
                     "spring": "prefer",
@@ -109,8 +141,9 @@ SAMPLE_PROPERTIES = [
                 "special_dates": ["2024-07-15", "2024-08-20"]
             },
             {
-                "id": "owner_2", 
+                "id": "owner_michael", 
                 "name": "Michael Rodriguez",
+                "email": "michael.rodriguez@email.com",
                 "ownership_share": "1/8",
                 "season_preferences": {
                     "spring": "prefer",
@@ -128,8 +161,9 @@ SAMPLE_PROPERTIES = [
                 "special_dates": ["2024-09-10", "2024-11-25"]
             },
             {
-                "id": "owner_3",
+                "id": "owner_jennifer",
                 "name": "Jennifer Walsh",
+                "email": "jennifer.walsh@email.com",
                 "ownership_share": "1/4",
                 "season_preferences": {
                     "spring": "must_have",
@@ -147,8 +181,9 @@ SAMPLE_PROPERTIES = [
                 "special_dates": ["2024-03-15", "2024-06-01"]
             },
             {
-                "id": "owner_4",
+                "id": "owner_david",
                 "name": "David Kim",
+                "email": "david.kim@email.com",
                 "ownership_share": "1/4",
                 "season_preferences": {
                     "spring": "neutral",
@@ -166,8 +201,9 @@ SAMPLE_PROPERTIES = [
                 "special_dates": ["2024-12-20", "2024-01-05"]
             },
             {
-                "id": "owner_5",
+                "id": "owner_lisa",
                 "name": "Lisa Thompson",
+                "email": "lisa.thompson@email.com",
                 "ownership_share": "1/4",
                 "season_preferences": {
                     "spring": "prefer",
@@ -185,6 +221,170 @@ SAMPLE_PROPERTIES = [
                 "special_dates": ["2024-05-25", "2024-07-20"]
             }
         ]
+    },
+    {
+        "id": "prop_alpine_retreat",
+        "name": "Alpine Retreat",
+        "location": "Aspen, Colorado",
+        "description": "Luxury mountain cabin with ski-in/ski-out access and breathtaking alpine views. Perfect for winter sports enthusiasts and summer mountain adventures.",
+        "property_type": "mountain_cabin",
+        "image_url": "https://images.unsplash.com/photo-1601565005354-4f3a983ea0c1",
+        "amenities": ["Ski-in/Ski-out", "Hot Tub", "Fireplace", "Mountain Views", "Game Room", "Heated Garage"],
+        "max_occupancy": 10,
+        "owners": [
+            {
+                "id": "owner_james",
+                "name": "James Wilson",
+                "email": "james.wilson@email.com",
+                "ownership_share": "1/4",
+                "season_preferences": {
+                    "spring": "neutral",
+                    "summer": "prefer",
+                    "fall": "prefer",
+                    "winter": "must_have"
+                },
+                "holiday_preferences": {
+                    "Memorial Day": "prefer",
+                    "July 4th": "prefer",
+                    "Labor Day": "neutral",
+                    "Thanksgiving": "must_have",
+                    "Christmas": "must_have"
+                },
+                "special_dates": ["2024-12-26", "2024-01-02"]
+            },
+            {
+                "id": "owner_emma",
+                "name": "Emma Davis",
+                "email": "emma.davis@email.com",
+                "ownership_share": "1/4",
+                "season_preferences": {
+                    "spring": "prefer",
+                    "summer": "must_have",
+                    "fall": "prefer",
+                    "winter": "neutral"
+                },
+                "holiday_preferences": {
+                    "Memorial Day": "must_have",
+                    "July 4th": "must_have",
+                    "Labor Day": "prefer",
+                    "Thanksgiving": "neutral",
+                    "Christmas": "prefer"
+                },
+                "special_dates": ["2024-07-04", "2024-08-15"]
+            },
+            {
+                "id": "owner_robert",
+                "name": "Robert Martinez",
+                "email": "robert.martinez@email.com",
+                "ownership_share": "1/4",
+                "season_preferences": {
+                    "spring": "must_have",
+                    "summer": "prefer",
+                    "fall": "must_have",
+                    "winter": "avoid"
+                },
+                "holiday_preferences": {
+                    "Memorial Day": "neutral",
+                    "July 4th": "neutral",
+                    "Labor Day": "must_have",
+                    "Thanksgiving": "prefer",
+                    "Christmas": "avoid"
+                },
+                "special_dates": ["2024-09-15", "2024-10-01"]
+            },
+            {
+                "id": "owner_sophia",
+                "name": "Sophia Lee",
+                "email": "sophia.lee@email.com",
+                "ownership_share": "1/4",
+                "season_preferences": {
+                    "spring": "prefer",
+                    "summer": "neutral",
+                    "fall": "prefer",
+                    "winter": "must_have"
+                },
+                "holiday_preferences": {
+                    "Memorial Day": "avoid",
+                    "July 4th": "neutral",
+                    "Labor Day": "neutral",
+                    "Thanksgiving": "must_have",
+                    "Christmas": "must_have"
+                },
+                "special_dates": ["2024-11-28", "2024-12-15"]
+            }
+        ]
+    },
+    {
+        "id": "prop_skyline_penthouse",
+        "name": "Skyline Penthouse",
+        "location": "Manhattan, New York",
+        "description": "Ultra-luxury penthouse with 360-degree city views and premium amenities. Experience Manhattan living at its finest with world-class dining and entertainment nearby.",
+        "property_type": "city_penthouse",
+        "image_url": "https://images.unsplash.com/photo-1568115286680-d203e08a8be6",
+        "amenities": ["360° City Views", "Private Terrace", "Concierge", "Rooftop Access", "Wine Storage", "Smart Home"],
+        "max_occupancy": 8,
+        "owners": [
+            {
+                "id": "owner_alexander",
+                "name": "Alexander Thompson",
+                "email": "alexander.thompson@email.com",
+                "ownership_share": "1/3",
+                "season_preferences": {
+                    "spring": "must_have",
+                    "summer": "prefer",
+                    "fall": "must_have",
+                    "winter": "neutral"
+                },
+                "holiday_preferences": {
+                    "Memorial Day": "prefer",
+                    "July 4th": "must_have",
+                    "Labor Day": "prefer",
+                    "Thanksgiving": "must_have",
+                    "Christmas": "prefer"
+                },
+                "special_dates": ["2024-04-20", "2024-11-01"]
+            },
+            {
+                "id": "owner_olivia",
+                "name": "Olivia Anderson",
+                "email": "olivia.anderson@email.com",
+                "ownership_share": "1/3",
+                "season_preferences": {
+                    "spring": "prefer",
+                    "summer": "neutral",
+                    "fall": "prefer",
+                    "winter": "must_have"
+                },
+                "holiday_preferences": {
+                    "Memorial Day": "neutral",
+                    "July 4th": "avoid",
+                    "Labor Day": "neutral",
+                    "Thanksgiving": "prefer",
+                    "Christmas": "must_have"
+                },
+                "special_dates": ["2024-12-31", "2024-01-15"]
+            },
+            {
+                "id": "owner_william",
+                "name": "William Garcia",
+                "email": "william.garcia@email.com",
+                "ownership_share": "1/3",
+                "season_preferences": {
+                    "spring": "neutral",
+                    "summer": "must_have",
+                    "fall": "neutral",
+                    "winter": "prefer"
+                },
+                "holiday_preferences": {
+                    "Memorial Day": "must_have",
+                    "July 4th": "prefer",
+                    "Labor Day": "must_have",
+                    "Thanksgiving": "neutral",
+                    "Christmas": "neutral"
+                },
+                "special_dates": ["2024-06-15", "2024-08-30"]
+            }
+        ]
     }
 ]
 
@@ -198,19 +398,29 @@ def get_share_days(share: OwnershipShare) -> int:
     }
     return share_map.get(share, 45)
 
-def is_peak_season(date_obj: date) -> bool:
-    """Determine if a date is in peak season (summer, holidays, spring break)"""
+def is_peak_season(date_obj: date, property_type: PropertyType) -> bool:
+    """Determine if a date is in peak season based on property type"""
     month = date_obj.month
     
-    # Summer months (June-August)
-    if month in [6, 7, 8]:
-        return True
+    # Different peak seasons based on property type
+    if property_type == PropertyType.MOUNTAIN_CABIN:
+        # Winter (ski season) and summer (hiking season)
+        if month in [12, 1, 2, 6, 7, 8]:
+            return True
+    elif property_type == PropertyType.OCEANFRONT_VILLA or property_type == PropertyType.BEACHFRONT_HOUSE:
+        # Summer months for beach properties
+        if month in [6, 7, 8]:
+            return True
+    elif property_type == PropertyType.CITY_PENTHOUSE:
+        # Spring and fall for city properties (good weather, fewer tourists)
+        if month in [4, 5, 9, 10]:
+            return True
     
-    # Spring break (March 15-31)
+    # Spring break (March 15-31) is peak for all properties
     if month == 3 and date_obj.day >= 15:
         return True
         
-    # Holiday periods
+    # Holiday periods are peak for all properties
     holidays = get_holiday_dates(date_obj.year)
     for holiday_date in holidays.values():
         if isinstance(holiday_date, list):
@@ -298,6 +508,7 @@ class SmartStayOptimizer:
             current_date += timedelta(days=1)
         
         holidays = get_holiday_dates(year)
+        property_type = PropertyType(self.property["property_type"])
         
         # Create preference matrix for all owners and dates
         preference_matrix = {}
@@ -313,8 +524,8 @@ class SmartStayOptimizer:
         peak_season_allocation = {owner["id"]: 0 for owner in self.owners}
         
         # Sort dates by peak season priority (peak dates first for fair distribution)
-        peak_dates = [d for d in dates if is_peak_season(d)]
-        regular_dates = [d for d in dates if not is_peak_season(d)]
+        peak_dates = [d for d in dates if is_peak_season(d, property_type)]
+        regular_dates = [d for d in dates if not is_peak_season(d, property_type)]
         
         # Shuffle to add randomness and prevent bias
         random.shuffle(peak_dates)
@@ -431,8 +642,9 @@ class SmartStayOptimizer:
 # API Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Elite Vacation Homes API"}
+    return {"message": "Elite Vacation Homes API - Multiple Properties Platform"}
 
+# Property Management Routes
 @api_router.get("/properties", response_model=List[Property])
 async def get_properties():
     """Get all properties"""
@@ -446,6 +658,76 @@ async def get_property(property_id: str):
         raise HTTPException(status_code=404, detail="Property not found")
     return Property(**prop)
 
+@api_router.post("/properties", response_model=Property)
+async def create_property(property_data: PropertyCreate):
+    """Create new property"""
+    new_property = Property(**property_data.dict())
+    # In real implementation, this would save to database
+    SAMPLE_PROPERTIES.append(new_property.dict())
+    return new_property
+
+@api_router.put("/properties/{property_id}", response_model=Property)
+async def update_property(property_id: str, property_data: PropertyCreate):
+    """Update existing property"""
+    prop_index = next((i for i, p in enumerate(SAMPLE_PROPERTIES) if p["id"] == property_id), None)
+    if prop_index is None:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    # Update property while preserving owners and id
+    updated_prop = SAMPLE_PROPERTIES[prop_index].copy()
+    updated_prop.update(property_data.dict())
+    SAMPLE_PROPERTIES[prop_index] = updated_prop
+    
+    return Property(**updated_prop)
+
+@api_router.delete("/properties/{property_id}")
+async def delete_property(property_id: str):
+    """Delete property"""
+    prop_index = next((i for i, p in enumerate(SAMPLE_PROPERTIES) if p["id"] == property_id), None)
+    if prop_index is None:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    deleted_prop = SAMPLE_PROPERTIES.pop(prop_index)
+    return {"message": f"Property {deleted_prop['name']} deleted successfully"}
+
+# Owner Management Routes
+@api_router.post("/properties/{property_id}/owners", response_model=Owner)
+async def add_owner_to_property(property_id: str, owner_data: OwnerCreate):
+    """Add owner to property"""
+    prop_index = next((i for i, p in enumerate(SAMPLE_PROPERTIES) if p["id"] == property_id), None)
+    if prop_index is None:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    new_owner = Owner(**owner_data.dict())
+    SAMPLE_PROPERTIES[prop_index]["owners"].append(new_owner.dict())
+    
+    return new_owner
+
+@api_router.get("/properties/{property_id}/owners", response_model=List[Owner])
+async def get_property_owners(property_id: str):
+    """Get all owners of a property"""
+    prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == property_id), None)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    return [Owner(**owner) for owner in prop["owners"]]
+
+@api_router.delete("/properties/{property_id}/owners/{owner_id}")
+async def remove_owner_from_property(property_id: str, owner_id: str):
+    """Remove owner from property"""
+    prop_index = next((i for i, p in enumerate(SAMPLE_PROPERTIES) if p["id"] == property_id), None)
+    if prop_index is None:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    owners = SAMPLE_PROPERTIES[prop_index]["owners"]
+    owner_index = next((i for i, o in enumerate(owners) if o["id"] == owner_id), None)
+    if owner_index is None:
+        raise HTTPException(status_code=404, detail="Owner not found")
+    
+    removed_owner = owners.pop(owner_index)
+    return {"message": f"Owner {removed_owner['name']} removed from property"}
+
+# Schedule Management Routes
 @api_router.post("/schedule/optimize", response_model=OptimizedSchedule)
 async def optimize_schedule(request: ScheduleRequest):
     """Generate optimized schedule using SmartStay algorithm"""
@@ -466,7 +748,7 @@ async def get_schedule(property_id: str, year: int):
     """Get optimized schedule for property and year"""
     
     # Find property
-    prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == property_id), None)
+    prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == request.property_id), None)
     if not prop:
         raise HTTPException(status_code=404, detail="Property not found")
     
@@ -475,6 +757,25 @@ async def get_schedule(property_id: str, year: int):
     optimized_schedule = optimizer.optimize_schedule(year)
     
     return optimized_schedule
+
+# Platform Stats Route
+@api_router.get("/stats")
+async def get_platform_stats():
+    """Get platform-wide statistics"""
+    total_properties = len(SAMPLE_PROPERTIES)
+    total_owners = sum(len(prop["owners"]) for prop in SAMPLE_PROPERTIES)
+    property_types = {}
+    
+    for prop in SAMPLE_PROPERTIES:
+        prop_type = prop["property_type"]
+        property_types[prop_type] = property_types.get(prop_type, 0) + 1
+    
+    return {
+        "total_properties": total_properties,
+        "total_owners": total_owners,
+        "property_types": property_types,
+        "active_schedules": total_properties  # Assuming each property has active schedule
+    }
 
 # Include the router in the main app
 app.include_router(api_router)
