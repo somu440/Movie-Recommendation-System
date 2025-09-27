@@ -9,7 +9,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CalendarDays, Users, Home, BarChart3, Sparkles, Trophy, Clock, TrendingUp, ArrowLeft, Building, Mountain, Building2, Waves } from "lucide-react";
+import { CalendarDays, Users, Home, BarChart3, Sparkles, Trophy, Clock, TrendingUp, ArrowLeft, Building, Mountain, Building2, Waves, RefreshCw, Calendar, MessageCircle, CheckCircle, XCircle } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
