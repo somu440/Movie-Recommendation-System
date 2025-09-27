@@ -1292,6 +1292,14 @@ const PropertyDashboard = ({ properties, selectedPropertyId, onBack, onPropertyS
             />
           </TabsContent>
 
+          {/* Investment Tab */}
+          <TabsContent value="investment" className="space-y-8">
+            <InvestmentDashboard 
+              property={property} 
+              currentPropertyId={currentPropertyId}
+            />
+          </TabsContent>
+
           {/* Analytics Tab */}
           <TabsContent value="analytics" className="space-y-8">
             <div className="grid md:grid-cols-2 gap-8">
