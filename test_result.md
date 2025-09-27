@@ -135,6 +135,78 @@
         - agent: "testing"
         - comment: "✅ VERIFIED: All INR calculations working correctly - Investment portfolio showing ₹1.8 Cr initial investments, Smart pricing valuation at ₹3.2 Cr with ₹3.9 lakh daily rates, Market data showing ₹8-12 Cr property values with ₹35-45k daily rental rates. All amounts properly formatted in Indian currency standards."
 
+  - task: "SmartStay Scheduling System"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "✅ VERIFIED: SmartStay scheduling system working perfectly. Generated 363-day schedule for 2025 with Indian seasonal preferences and festival considerations. Indian owner names properly distributed across schedule with preference-based allocation algorithm."
+
+  - task: "IoT Dashboard Alert System"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "✅ VERIFIED: IoT dashboard system fully functional. Health monitoring showing 80-95% scores, 5 system categories monitored (AC, Water, Security, Air Quality, Power). Sensor data generation working with Indian standards (°C temperatures, bar pressure, AQI air quality). Maintenance alerts with INR cost estimates functioning correctly."
+
+  - task: "Investment Portfolio APIs"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "✅ VERIFIED: Investment portfolio calculations working with proper INR amounts. API endpoint /api/investment/{property_id}/owners/{owner_id}/performance returning detailed portfolio data including initial investment ₹1.8 Cr, current value ₹1.6 Cr, ROI calculations, and rental income potential in INR."
+
+  - task: "Smart Pricing Engine"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "✅ VERIFIED: Smart pricing engine operational via POST /api/pricing/calculate. Generating accurate INR valuations (₹3.2 Cr market value, ₹3.9 lakh daily rates) with 15.92% ROI estimates. Market factors properly calculated for Indian locations with premium multipliers for Goa, Kerala, Himachal Pradesh."
+
+  - task: "Market Intelligence APIs"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "✅ VERIFIED: Market intelligence system providing data for 3 Indian locations (Goa, Himachal Pradesh, Kerala) with proper INR values. Average property values ₹8-12 Cr, daily rental rates ₹35-45k, market trends and tourism indices correctly calculated for Indian luxury vacation home market."
+
+  - task: "Property Swap Management"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "✅ VERIFIED: Property swap management system functional. API endpoint /api/properties/{property_id}/swaps/available responding correctly. Swap offer and request system architecture in place and operational for Indian property owners."
+
 ## frontend:
   - task: "Indian Property Names Display"
     implemented: true
