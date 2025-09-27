@@ -176,6 +176,48 @@ class PricingRequest(BaseModel):
     ownership_share: OwnershipShare
     target_roi: Optional[float] = None
 
+# Payment Models
+class PaymentOrder(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    razorpay_order_id: str
+    property_id: str
+    owner_id: str
+    transaction_type: TransactionType
+    amount: int  # Amount in paise (₹1 = 100 paise)
+    currency: str = "INR"
+    status: PaymentStatus = PaymentStatus.CREATED
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    metadata: Optional[Dict[str, Any]] = None
+
+class PaymentOrderRequest(BaseModel):
+    property_id: str
+    owner_id: str
+    transaction_type: TransactionType
+    amount: float  # Amount in INR (will be converted to paise)
+    metadata: Optional[Dict[str, Any]] = None
+
+class PaymentTransaction(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    order_id: str  # Reference to PaymentOrder
+    razorpay_payment_id: Optional[str] = None
+    method: Optional[PaymentMethod] = None
+    status: PaymentStatus
+    amount_paid: Optional[int] = None  # Amount in paise
+    fee: Optional[int] = None  # Razorpay fee in paise
+    tax: Optional[int] = None  # Tax in paise
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    captured_at: Optional[datetime] = None
+    failure_reason: Optional[str] = None
+
+class PaymentWebhookEvent(BaseModel):
+    event: str
+    payment_id: Optional[str] = None
+    order_id: Optional[str] = None
+    signature: str
+    payload: Dict[str, Any]
+    processed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 class SensorReading(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     property_id: str
