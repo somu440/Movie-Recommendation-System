@@ -51,6 +51,24 @@ const PaymentButton = ({
     setLoading(true);
     
     try {
+      // For demo purposes, simulate the payment process
+      if (RAZORPAY_KEY_ID.includes('test_1234567890123456')) {
+        // Demo mode - simulate successful payment after 2 seconds
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        const demoPaymentDetails = {
+          paymentId: `pay_demo_${Date.now()}`,
+          orderId: `order_demo_${Date.now()}`,
+          amount: amount,
+          transactionType: transactionType
+        };
+        
+        onSuccess && onSuccess(demoPaymentDetails);
+        setLoading(false);
+        return;
+      }
+
+      // Production mode - actual Razorpay integration
       // Load Razorpay script
       const isScriptLoaded = await loadRazorpayScript();
       if (!isScriptLoaded) {
