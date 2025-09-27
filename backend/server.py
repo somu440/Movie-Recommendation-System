@@ -1941,7 +1941,7 @@ async def get_platform_stats():
         "total_portfolio_value": total_portfolio_value,  # In INR
         "currency": "INR",
         "sensor_readings_24h": len([r for r in SENSOR_READINGS 
-                                   if datetime.fromisoformat(r["timestamp"].replace("Z", "+00:00")) > datetime.now(timezone.utc) - timedelta(hours=24)])
+                                   if isinstance(r.get("timestamp"), str) and datetime.fromisoformat(r["timestamp"].replace("Z", "+00:00")) > datetime.now(timezone.utc) - timedelta(hours=24)])
     }
 
 # Include the router in the main app
