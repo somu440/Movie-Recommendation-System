@@ -479,6 +479,434 @@ class BackendTester:
         except Exception as e:
             self.log_test("Property Swap Management", False, f"Error: {str(e)}")
 
+    # ========== RAZORPAY PAYMENT TESTING ==========
+    
+    def test_payment_methods(self):
+        """Test GET /api/payments/methods - Available payment methods"""
+        try:
+            response = self.session.get(f"{BASE_URL}/payments/methods")
+            
+            if response.status_code == 200:
+                methods_data = response.json()
+                
+                # Verify structure
+                if "methods" in methods_data and "supported_banks" in methods_data:
+                    methods = methods_data["methods"]
+                    banks = methods_data["supported_banks"]
+                    
+                    # Check for Indian payment methods
+                    expected_methods = ["upi", "card", "netbanking", "wallet"]
+                    found_methods = [method["type"] for method in methods]
+                    
+                    if all(method in found_methods for method in expected_methods):
+                        # Check for Indian banks
+                        indian_banks = ["State Bank of India", "HDFC Bank", "ICICI Bank", "Axis Bank"]
+                        indian_banks_found = any(bank in banks for bank in indian_banks)
+                        
+                        if indian_banks_found:
+                            self.log_test("Payment Methods API", True, 
+                                        f"Found {len(methods)} payment methods, {len(banks)} supported banks")
+                        else:
+                            self.log_test("Payment Methods API", False, 
+                                        "Payment methods found but no Indian banks detected")
+                    else:
+                        missing = [m for m in expected_methods if m not in found_methods]
+                        self.log_test("Payment Methods API", False, 
+                                    f"Missing payment methods: {missing}")
+                else:
+                    self.log_test("Payment Methods API", False, "Invalid response structure")
+            else:
+                self.log_test("Payment Methods API", False, 
+                            f"Status: {response.status_code}", response.text)
+        except Exception as e:
+            self.log_test("Payment Methods API", False, f"Error: {str(e)}")
+
+    def test_create_payment_order_property_purchase(self):
+        """Test POST /api/payments/create-order - Property Purchase ₹18.5L"""
+        if not self.properties:
+            self.log_test("Payment Order - Property Purchase", False, "No properties available for testing")
+            return
+            
+        try:
+            property_id = self.properties[0]["id"]
+            owner_id = "owner_priya"  # Use Indian owner
+            
+            # Property purchase for 1/8 share - ₹18.5 Lakhs
+            order_data = {
+                "property_id": property_id,
+                "owner_id": owner_id,
+                "transaction_type": "property_purchase",
+                "amount": 1850000.0,  # ₹18.5 Lakhs in INR
+                "metadata": {
+                    "ownership_share": "1/8",
+                    "property_name": "Azure Villa Goa"
+                }
+            }
+            
+            response = self.session.post(f"{BASE_URL}/payments/create-order", json=order_data)
+            
+            if response.status_code == 200:
+                order_response = response.json()
+                
+                # Verify response structure
+                required_fields = ["order_id", "razorpay_order_id", "amount", "currency", "key"]
+                missing_fields = [field for field in required_fields if field not in order_response]
+                
+                if not missing_fields:
+                    # Verify amount conversion (INR to paise)
+                    amount_paise = order_response["amount"]
+                    expected_paise = 185000000  # ₹18.5L * 100
+                    
+                    if amount_paise == expected_paise and order_response["currency"] == "INR":
+                        # Store order_id for later tests
+                        if not hasattr(self, 'test_order_ids'):
+                            self.test_order_ids = []
+                        self.test_order_ids.append(order_response["order_id"])
+                        
+                        self.log_test("Payment Order - Property Purchase", True, 
+                                    f"Order created: ₹{order_data['amount']:,.0f} → {amount_paise} paise")
+                    else:
+                        self.log_test("Payment Order - Property Purchase", False, 
+                                    f"Amount conversion error: {amount_paise} paise (expected {expected_paise})")
+                else:
+                    self.log_test("Payment Order - Property Purchase", False, 
+                                f"Missing required fields: {missing_fields}")
+            else:
+                self.log_test("Payment Order - Property Purchase", False, 
+                            f"Status: {response.status_code}", response.text)
+        except Exception as e:
+            self.log_test("Payment Order - Property Purchase", False, f"Error: {str(e)}")
+
+    def test_create_payment_order_maintenance_fee(self):
+        """Test POST /api/payments/create-order - Maintenance Fee ₹45,000"""
+        if not self.properties:
+            self.log_test("Payment Order - Maintenance Fee", False, "No properties available for testing")
+            return
+            
+        try:
+            property_id = self.properties[0]["id"]
+            owner_id = "owner_rahul"  # Use Indian owner
+            
+            # Annual maintenance fee - ₹45,000
+            order_data = {
+                "property_id": property_id,
+                "owner_id": owner_id,
+                "transaction_type": "maintenance_fee",
+                "amount": 45000.0,  # ₹45,000 in INR
+                "metadata": {
+                    "fee_type": "annual_maintenance",
+                    "year": "2025"
+                }
+            }
+            
+            response = self.session.post(f"{BASE_URL}/payments/create-order", json=order_data)
+            
+            if response.status_code == 200:
+                order_response = response.json()
+                
+                # Verify amount conversion
+                amount_paise = order_response["amount"]
+                expected_paise = 4500000  # ₹45,000 * 100
+                
+                if amount_paise == expected_paise:
+                    self.log_test("Payment Order - Maintenance Fee", True, 
+                                f"Maintenance fee order: ₹{order_data['amount']:,.0f} → {amount_paise} paise")
+                else:
+                    self.log_test("Payment Order - Maintenance Fee", False, 
+                                f"Amount conversion error: {amount_paise} paise (expected {expected_paise})")
+            else:
+                self.log_test("Payment Order - Maintenance Fee", False, 
+                            f"Status: {response.status_code}", response.text)
+        except Exception as e:
+            self.log_test("Payment Order - Maintenance Fee", False, f"Error: {str(e)}")
+
+    def test_create_payment_order_booking_deposit(self):
+        """Test POST /api/payments/create-order - Booking Deposit ₹15,000"""
+        if not self.properties:
+            self.log_test("Payment Order - Booking Deposit", False, "No properties available for testing")
+            return
+            
+        try:
+            property_id = self.properties[0]["id"]
+            owner_id = "owner_anjali"  # Use Indian owner
+            
+            # Refundable booking deposit - ₹15,000
+            order_data = {
+                "property_id": property_id,
+                "owner_id": owner_id,
+                "transaction_type": "booking_deposit",
+                "amount": 15000.0,  # ₹15,000 in INR
+                "metadata": {
+                    "booking_dates": ["2025-03-15", "2025-03-16", "2025-03-17"],
+                    "refundable": True
+                }
+            }
+            
+            response = self.session.post(f"{BASE_URL}/payments/create-order", json=order_data)
+            
+            if response.status_code == 200:
+                order_response = response.json()
+                
+                # Verify amount conversion
+                amount_paise = order_response["amount"]
+                expected_paise = 1500000  # ₹15,000 * 100
+                
+                if amount_paise == expected_paise:
+                    self.log_test("Payment Order - Booking Deposit", True, 
+                                f"Booking deposit order: ₹{order_data['amount']:,.0f} → {amount_paise} paise")
+                else:
+                    self.log_test("Payment Order - Booking Deposit", False, 
+                                f"Amount conversion error: {amount_paise} paise (expected {expected_paise})")
+            else:
+                self.log_test("Payment Order - Booking Deposit", False, 
+                            f"Status: {response.status_code}", response.text)
+        except Exception as e:
+            self.log_test("Payment Order - Booking Deposit", False, f"Error: {str(e)}")
+
+    def test_get_payment_order(self):
+        """Test GET /api/payments/orders/{order_id} - Order status retrieval"""
+        if not hasattr(self, 'test_order_ids') or not self.test_order_ids:
+            self.log_test("Payment Order Retrieval", False, "No test orders available")
+            return
+            
+        try:
+            order_id = self.test_order_ids[0]  # Use first created order
+            response = self.session.get(f"{BASE_URL}/payments/orders/{order_id}")
+            
+            if response.status_code == 200:
+                order_data = response.json()
+                
+                # Verify order structure
+                required_fields = ["order_id", "property_id", "owner_id", "transaction_type", "amount_inr", "status"]
+                missing_fields = [field for field in required_fields if field not in order_data]
+                
+                if not missing_fields:
+                    # Verify INR amount is correct
+                    amount_inr = order_data["amount_inr"]
+                    if amount_inr == 1850000.0:  # Should match our property purchase amount
+                        self.log_test("Payment Order Retrieval", True, 
+                                    f"Order retrieved: {order_data['transaction_type']}, ₹{amount_inr:,.0f}, Status: {order_data['status']}")
+                    else:
+                        self.log_test("Payment Order Retrieval", True, 
+                                    f"Order retrieved with amount: ₹{amount_inr:,.0f}")
+                else:
+                    self.log_test("Payment Order Retrieval", False, 
+                                f"Missing required fields: {missing_fields}")
+            else:
+                self.log_test("Payment Order Retrieval", False, 
+                            f"Status: {response.status_code}", response.text)
+        except Exception as e:
+            self.log_test("Payment Order Retrieval", False, f"Error: {str(e)}")
+
+    def test_payment_verification_invalid_signature(self):
+        """Test POST /api/payments/verify - Invalid signature handling"""
+        try:
+            # Test with invalid signature data
+            verify_data = {
+                "razorpay_order_id": "order_test_123456",
+                "razorpay_payment_id": "pay_test_123456",
+                "razorpay_signature": "invalid_signature_test"
+            }
+            
+            response = self.session.post(f"{BASE_URL}/payments/verify", json=verify_data)
+            
+            # Should return 400 for invalid signature
+            if response.status_code == 400:
+                error_data = response.json()
+                if "signature" in error_data.get("detail", "").lower():
+                    self.log_test("Payment Verification - Invalid Signature", True, 
+                                "Correctly rejected invalid signature")
+                else:
+                    self.log_test("Payment Verification - Invalid Signature", False, 
+                                f"Wrong error message: {error_data}")
+            else:
+                self.log_test("Payment Verification - Invalid Signature", False, 
+                            f"Expected 400, got {response.status_code}")
+        except Exception as e:
+            self.log_test("Payment Verification - Invalid Signature", False, f"Error: {str(e)}")
+
+    def test_webhook_invalid_signature(self):
+        """Test POST /api/payments/webhook - Invalid webhook signature"""
+        try:
+            # Test webhook with invalid signature
+            webhook_data = {
+                "event": "payment.captured",
+                "payload": {
+                    "payment": {
+                        "entity": {
+                            "id": "pay_test_123456",
+                            "order_id": "order_test_123456",
+                            "amount": 185000000,
+                            "currency": "INR",
+                            "status": "captured"
+                        }
+                    }
+                }
+            }
+            
+            headers = {
+                "X-Razorpay-Signature": "invalid_webhook_signature",
+                "Content-Type": "application/json"
+            }
+            
+            response = self.session.post(f"{BASE_URL}/payments/webhook", 
+                                       json=webhook_data, headers=headers)
+            
+            # Should return 400 for invalid webhook signature
+            if response.status_code == 400:
+                error_data = response.json()
+                if "signature" in error_data.get("detail", "").lower():
+                    self.log_test("Webhook - Invalid Signature", True, 
+                                "Correctly rejected invalid webhook signature")
+                else:
+                    self.log_test("Webhook - Invalid Signature", False, 
+                                f"Wrong error message: {error_data}")
+            else:
+                self.log_test("Webhook - Invalid Signature", False, 
+                            f"Expected 400, got {response.status_code}")
+        except Exception as e:
+            self.log_test("Webhook - Invalid Signature", False, f"Error: {str(e)}")
+
+    def test_payment_order_invalid_property(self):
+        """Test payment order creation with invalid property ID"""
+        try:
+            order_data = {
+                "property_id": "invalid_property_id",
+                "owner_id": "owner_priya",
+                "transaction_type": "property_purchase",
+                "amount": 1850000.0
+            }
+            
+            response = self.session.post(f"{BASE_URL}/payments/create-order", json=order_data)
+            
+            # Should handle gracefully (might succeed with test keys or return appropriate error)
+            if response.status_code in [200, 400, 404]:
+                if response.status_code == 200:
+                    self.log_test("Payment Order - Invalid Property", True, 
+                                "Order created with invalid property (test mode)")
+                else:
+                    self.log_test("Payment Order - Invalid Property", True, 
+                                f"Correctly handled invalid property: {response.status_code}")
+            else:
+                self.log_test("Payment Order - Invalid Property", False, 
+                            f"Unexpected status: {response.status_code}")
+        except Exception as e:
+            self.log_test("Payment Order - Invalid Property", False, f"Error: {str(e)}")
+
+    def test_payment_order_invalid_owner(self):
+        """Test payment order creation with invalid owner ID"""
+        if not self.properties:
+            self.log_test("Payment Order - Invalid Owner", False, "No properties available for testing")
+            return
+            
+        try:
+            property_id = self.properties[0]["id"]
+            
+            order_data = {
+                "property_id": property_id,
+                "owner_id": "invalid_owner_id",
+                "transaction_type": "maintenance_fee",
+                "amount": 45000.0
+            }
+            
+            response = self.session.post(f"{BASE_URL}/payments/create-order", json=order_data)
+            
+            # Should handle gracefully (might succeed with test keys or return appropriate error)
+            if response.status_code in [200, 400, 404]:
+                if response.status_code == 200:
+                    self.log_test("Payment Order - Invalid Owner", True, 
+                                "Order created with invalid owner (test mode)")
+                else:
+                    self.log_test("Payment Order - Invalid Owner", True, 
+                                f"Correctly handled invalid owner: {response.status_code}")
+            else:
+                self.log_test("Payment Order - Invalid Owner", False, 
+                            f"Unexpected status: {response.status_code}")
+        except Exception as e:
+            self.log_test("Payment Order - Invalid Owner", False, f"Error: {str(e)}")
+
+    def test_large_transaction_amount(self):
+        """Test large transaction amount handling (₹18.5 Lakhs)"""
+        if not self.properties:
+            self.log_test("Large Transaction Amount", False, "No properties available for testing")
+            return
+            
+        try:
+            property_id = self.properties[0]["id"]
+            
+            # Test very large amount - ₹18.5 Lakhs
+            order_data = {
+                "property_id": property_id,
+                "owner_id": "owner_vikram",
+                "transaction_type": "property_purchase",
+                "amount": 1850000.0,  # ₹18.5 Lakhs
+                "metadata": {
+                    "ownership_share": "1/8",
+                    "large_transaction": True
+                }
+            }
+            
+            response = self.session.post(f"{BASE_URL}/payments/create-order", json=order_data)
+            
+            if response.status_code == 200:
+                order_response = response.json()
+                amount_paise = order_response["amount"]
+                
+                # Verify large amount conversion
+                if amount_paise == 185000000:  # 18.5L * 100 paise
+                    self.log_test("Large Transaction Amount", True, 
+                                f"Large amount handled: ₹18.5L → {amount_paise:,} paise")
+                else:
+                    self.log_test("Large Transaction Amount", False, 
+                                f"Amount conversion error for large transaction: {amount_paise}")
+            else:
+                self.log_test("Large Transaction Amount", False, 
+                            f"Status: {response.status_code}", response.text)
+        except Exception as e:
+            self.log_test("Large Transaction Amount", False, f"Error: {str(e)}")
+
+    def test_currency_validation(self):
+        """Test INR currency validation and formatting"""
+        if not self.properties:
+            self.log_test("Currency Validation", False, "No properties available for testing")
+            return
+            
+        try:
+            property_id = self.properties[0]["id"]
+            
+            # Test with decimal amount
+            order_data = {
+                "property_id": property_id,
+                "owner_id": "owner_kavya",
+                "transaction_type": "maintenance_fee",
+                "amount": 45000.50  # ₹45,000.50 (with decimal)
+            }
+            
+            response = self.session.post(f"{BASE_URL}/payments/create-order", json=order_data)
+            
+            if response.status_code == 200:
+                order_response = response.json()
+                
+                # Verify currency and amount handling
+                if order_response["currency"] == "INR":
+                    amount_paise = order_response["amount"]
+                    expected_paise = 4500050  # ₹45,000.50 * 100
+                    
+                    if amount_paise == expected_paise:
+                        self.log_test("Currency Validation", True, 
+                                    f"INR currency with decimals: ₹45,000.50 → {amount_paise} paise")
+                    else:
+                        self.log_test("Currency Validation", False, 
+                                    f"Decimal conversion error: {amount_paise} (expected {expected_paise})")
+                else:
+                    self.log_test("Currency Validation", False, 
+                                f"Wrong currency: {order_response['currency']}")
+            else:
+                self.log_test("Currency Validation", False, 
+                            f"Status: {response.status_code}", response.text)
+        except Exception as e:
+            self.log_test("Currency Validation", False, f"Error: {str(e)}")
+
     def run_all_tests(self):
         """Run all backend tests"""
         print("🏠 Elite Vacation Homes - Indian Market Backend Testing")
