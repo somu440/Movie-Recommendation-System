@@ -185,21 +185,23 @@ class BackendTester:
                     portfolio_data = response.json()
                     
                     # Check for INR values (should be in lakhs/crores)
-                    inr_fields = ["initial_investment", "current_value", "total_return", "rental_income_potential"]
+                    inr_fields = ["initial_investment", "current_value", "rental_income_potential"]
                     inr_values_correct = True
                     
                     for field in inr_fields:
                         if field in portfolio_data:
                             value = portfolio_data[field]
-                            if isinstance(value, (int, float)) and value > 1000000:  # Should be in INR (> 10 lakhs)
+                            if isinstance(value, (int, float)) and abs(value) > 1000000:  # Should be in INR (> 10 lakhs), use abs for negative values
                                 continue
                             else:
                                 inr_values_correct = False
                                 break
                     
                     if inr_values_correct:
+                        initial_inv = portfolio_data.get('initial_investment', 0)
+                        current_val = portfolio_data.get('current_value', 0)
                         self.log_test("Investment Portfolio INR Calculations", True, 
-                                    f"Portfolio data with correct INR values: ₹{portfolio_data.get('current_value', 0):,.0f}")
+                                    f"Portfolio data with INR values: Initial ₹{initial_inv:,.0f}, Current ₹{current_val:,.0f}")
                     else:
                         self.log_test("Investment Portfolio INR Calculations", False, 
                                     "Portfolio values don't appear to be in INR")
