@@ -51,6 +51,17 @@ class PropertyType(str, Enum):
     CITY_PENTHOUSE = "city_penthouse"
     BEACHFRONT_HOUSE = "beachfront_house"
 
+class SwapStatus(str, Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    CANCELLED = "cancelled"
+
+class SwapType(str, Enum):
+    OFFER_DAYS = "offer_days"        # Owner offering their days to others
+    REQUEST_DAYS = "request_days"    # Owner requesting available days
+    DIRECT_SWAP = "direct_swap"      # Two owners directly swapping dates
+
 class Owner(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
@@ -87,6 +98,8 @@ class ScheduleEntry(BaseModel):
     owner_name: str
     is_peak_season: bool = False
     is_holiday: bool = False
+    is_available_for_swap: bool = False
+    swap_offered_by: Optional[str] = None  # Owner who offered this day for swap
 
 class OptimizedSchedule(BaseModel):
     property_id: str
@@ -108,7 +121,56 @@ class OwnerCreate(BaseModel):
     holiday_preferences: Dict[str, PreferenceLevel]
     special_dates: List[str] = []
 
-# Initialize sample properties data
+# Swap Models
+class SwapOfferCreate(BaseModel):
+    property_id: str
+    dates: List[str]  # ISO date strings
+    reason: Optional[str] = None
+    preferences: Optional[Dict[str, Any]] = None  # Who can request these days
+
+class SwapOffer(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    property_id: str
+    offering_owner_id: str
+    offering_owner_name: str
+    dates: List[str]
+    reason: Optional[str] = None
+    preferences: Optional[Dict[str, Any]] = None
+    status: SwapStatus = SwapStatus.PENDING
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    expires_at: Optional[datetime] = None
+
+class SwapRequest(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    property_id: str
+    requesting_owner_id: str
+    requesting_owner_name: str
+    swap_offer_id: str
+    requested_dates: List[str]
+    message: Optional[str] = None
+    status: SwapStatus = SwapStatus.PENDING
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    responded_at: Optional[datetime] = None
+
+class SwapRequestCreate(BaseModel):
+    swap_offer_id: str
+    requested_dates: List[str]
+    message: Optional[str] = None
+
+class SwapApproval(BaseModel):
+    approve: bool
+    message: Optional[str] = None
+
+class AvailableDay(BaseModel):
+    date: str
+    offering_owner_id: str
+    offering_owner_name: str
+    is_peak_season: bool
+    is_holiday: bool
+    offer_id: str
+    reason: Optional[str] = None
+
+# Initialize sample properties data (same as before but with swap functionality)
 SAMPLE_PROPERTIES = [
     {
         "id": "prop_villa_serenity",
@@ -388,6 +450,10 @@ SAMPLE_PROPERTIES = [
     }
 ]
 
+# In-memory storage for swaps (in production, this would be in MongoDB)
+SWAP_OFFERS = []
+SWAP_REQUESTS = []
+
 def get_share_days(share: OwnershipShare) -> int:
     """Calculate annual days based on ownership share"""
     share_map = {
@@ -543,7 +609,9 @@ class SmartStayOptimizer:
                     owner_id=best_owner,
                     owner_name=next(o["name"] for o in self.owners if o["id"] == best_owner),
                     is_peak_season=True,
-                    is_holiday=self._is_holiday_date(date_obj, holidays)
+                    is_holiday=self._is_holiday_date(date_obj, holidays),
+                    is_available_for_swap=False,
+                    swap_offered_by=None
                 ))
                 owner_used_days[best_owner] += 1
                 peak_season_allocation[best_owner] += 1
@@ -560,7 +628,9 @@ class SmartStayOptimizer:
                     owner_id=best_owner, 
                     owner_name=next(o["name"] for o in self.owners if o["id"] == best_owner),
                     is_peak_season=False,
-                    is_holiday=self._is_holiday_date(date_obj, holidays)
+                    is_holiday=self._is_holiday_date(date_obj, holidays),
+                    is_available_for_swap=False,
+                    swap_offered_by=None
                 ))
                 owner_used_days[best_owner] += 1
         
@@ -642,9 +712,9 @@ class SmartStayOptimizer:
 # API Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Elite Vacation Homes API - Multiple Properties Platform"}
+    return {"message": "Elite Vacation Homes API - Multiple Properties Platform with Swap System"}
 
-# Property Management Routes
+# Property Management Routes (same as before)
 @api_router.get("/properties", response_model=List[Property])
 async def get_properties():
     """Get all properties"""
@@ -741,6 +811,9 @@ async def optimize_schedule(request: ScheduleRequest):
     optimizer = SmartStayOptimizer(prop)
     optimized_schedule = optimizer.optimize_schedule(request.year)
     
+    # Apply any active swaps to the schedule
+    optimized_schedule = apply_swaps_to_schedule(optimized_schedule)
+    
     return optimized_schedule
 
 @api_router.get("/schedule/{property_id}/{year}", response_model=OptimizedSchedule)
@@ -756,7 +829,228 @@ async def get_schedule(property_id: str, year: int):
     optimizer = SmartStayOptimizer(prop)
     optimized_schedule = optimizer.optimize_schedule(year)
     
+    # Apply any active swaps to the schedule
+    optimized_schedule = apply_swaps_to_schedule(optimized_schedule)
+    
     return optimized_schedule
+
+# Swap Management Routes
+@api_router.post("/properties/{property_id}/swaps/offer", response_model=SwapOffer)
+async def offer_days_for_swap(property_id: str, owner_id: str, swap_data: SwapOfferCreate):
+    """Owner offers their allocated days for swap"""
+    
+    # Validate property and owner
+    prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == property_id), None)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    owner = next((o for o in prop["owners"] if o["id"] == owner_id), None)
+    if not owner:
+        raise HTTPException(status_code=404, detail="Owner not found")
+    
+    # Validate dates belong to owner (in real implementation, check current schedule)
+    # For now, assume validation passes
+    
+    # Create swap offer
+    swap_offer = SwapOffer(
+        property_id=property_id,
+        offering_owner_id=owner_id,
+        offering_owner_name=owner["name"],
+        dates=swap_data.dates,
+        reason=swap_data.reason,
+        preferences=swap_data.preferences,
+        expires_at=datetime.now(timezone.utc) + timedelta(days=30)  # Expires in 30 days
+    )
+    
+    SWAP_OFFERS.append(swap_offer.dict())
+    return swap_offer
+
+@api_router.get("/properties/{property_id}/swaps/available", response_model=List[AvailableDay])
+async def get_available_days(property_id: str):
+    """Get all available days for swap at a property"""
+    
+    available_days = []
+    
+    # Find active swap offers for this property
+    active_offers = [
+        offer for offer in SWAP_OFFERS 
+        if offer["property_id"] == property_id and offer["status"] == SwapStatus.PENDING
+    ]
+    
+    # Get property to check peak seasons
+    prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == property_id), None)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    property_type = PropertyType(prop["property_type"])
+    
+    for offer in active_offers:
+        for date_str in offer["dates"]:
+            date_obj = date.fromisoformat(date_str)
+            holidays = get_holiday_dates(date_obj.year)
+            
+            available_day = AvailableDay(
+                date=date_str,
+                offering_owner_id=offer["offering_owner_id"],
+                offering_owner_name=offer["offering_owner_name"],
+                is_peak_season=is_peak_season(date_obj, property_type),
+                is_holiday=abs(min((date_obj - holiday_date).days for holiday_date in holidays.values())) <= 1,
+                offer_id=offer["id"],
+                reason=offer.get("reason")
+            )
+            available_days.append(available_day)
+    
+    return available_days
+
+@api_router.post("/swaps/{swap_offer_id}/request", response_model=SwapRequest)
+async def request_swap_days(swap_offer_id: str, owner_id: str, request_data: SwapRequestCreate):
+    """Owner requests specific days from a swap offer"""
+    
+    # Find swap offer
+    offer = next((o for o in SWAP_OFFERS if o["id"] == swap_offer_id), None)
+    if not offer:
+        raise HTTPException(status_code=404, detail="Swap offer not found")
+    
+    if offer["status"] != SwapStatus.PENDING:
+        raise HTTPException(status_code=400, detail="Swap offer is no longer available")
+    
+    # Validate requesting owner
+    prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == offer["property_id"]), None)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    owner = next((o for o in prop["owners"] if o["id"] == owner_id), None)
+    if not owner:
+        raise HTTPException(status_code=404, detail="Owner not found")
+    
+    if owner_id == offer["offering_owner_id"]:
+        raise HTTPException(status_code=400, detail="Cannot request your own offered days")
+    
+    # Validate requested dates are available
+    available_dates = set(offer["dates"])
+    requested_dates = set(request_data.requested_dates)
+    
+    if not requested_dates.issubset(available_dates):
+        raise HTTPException(status_code=400, detail="Some requested dates are not available")
+    
+    # Create swap request
+    swap_request = SwapRequest(
+        property_id=offer["property_id"],
+        requesting_owner_id=owner_id,
+        requesting_owner_name=owner["name"],
+        swap_offer_id=swap_offer_id,
+        requested_dates=request_data.requested_dates,
+        message=request_data.message
+    )
+    
+    SWAP_REQUESTS.append(swap_request.dict())
+    return swap_request
+
+@api_router.get("/properties/{property_id}/owners/{owner_id}/swap-requests")
+async def get_owner_swap_requests(property_id: str, owner_id: str):
+    """Get swap requests for an owner (both incoming and outgoing)"""
+    
+    # Incoming requests (for days the owner offered)
+    incoming_requests = []
+    owner_offers = [o for o in SWAP_OFFERS if o["offering_owner_id"] == owner_id and o["property_id"] == property_id]
+    
+    for offer in owner_offers:
+        requests_for_offer = [r for r in SWAP_REQUESTS if r["swap_offer_id"] == offer["id"]]
+        for request in requests_for_offer:
+            incoming_requests.append({
+                "type": "incoming",
+                "request": request,
+                "offer": offer
+            })
+    
+    # Outgoing requests (requests the owner made)
+    outgoing_requests = [
+        {
+            "type": "outgoing", 
+            "request": r,
+            "offer": next((o for o in SWAP_OFFERS if o["id"] == r["swap_offer_id"]), None)
+        }
+        for r in SWAP_REQUESTS 
+        if r["requesting_owner_id"] == owner_id and r["property_id"] == property_id
+    ]
+    
+    return {
+        "incoming_requests": incoming_requests,
+        "outgoing_requests": outgoing_requests
+    }
+
+@api_router.put("/swap-requests/{request_id}/respond")
+async def respond_to_swap_request(request_id: str, owner_id: str, response: SwapApproval):
+    """Approve or reject a swap request"""
+    
+    # Find swap request
+    request_index = next((i for i, r in enumerate(SWAP_REQUESTS) if r["id"] == request_id), None)
+    if request_index is None:
+        raise HTTPException(status_code=404, detail="Swap request not found")
+    
+    swap_request = SWAP_REQUESTS[request_index]
+    
+    # Find corresponding offer
+    offer_index = next((i for i, o in enumerate(SWAP_OFFERS) if o["id"] == swap_request["swap_offer_id"]), None)
+    if offer_index is None:
+        raise HTTPException(status_code=404, detail="Swap offer not found")
+    
+    swap_offer = SWAP_OFFERS[offer_index]
+    
+    # Validate owner can respond (must be the offering owner)
+    if swap_offer["offering_owner_id"] != owner_id:
+        raise HTTPException(status_code=403, detail="Only the offering owner can respond to this request")
+    
+    # Update request status
+    if response.approve:
+        SWAP_REQUESTS[request_index]["status"] = SwapStatus.APPROVED
+        
+        # Remove approved dates from the offer
+        remaining_dates = [d for d in swap_offer["dates"] if d not in swap_request["requested_dates"]]
+        SWAP_OFFERS[offer_index]["dates"] = remaining_dates
+        
+        # If no dates left in offer, mark it as completed
+        if not remaining_dates:
+            SWAP_OFFERS[offer_index]["status"] = SwapStatus.APPROVED
+            
+    else:
+        SWAP_REQUESTS[request_index]["status"] = SwapStatus.REJECTED
+    
+    SWAP_REQUESTS[request_index]["responded_at"] = datetime.now(timezone.utc)
+    
+    return {
+        "message": f"Swap request {'approved' if response.approve else 'rejected'} successfully",
+        "request": SWAP_REQUESTS[request_index]
+    }
+
+def apply_swaps_to_schedule(schedule: OptimizedSchedule) -> OptimizedSchedule:
+    """Apply approved swaps to the schedule"""
+    
+    # Get approved swap requests for this property
+    approved_swaps = [
+        r for r in SWAP_REQUESTS 
+        if r["property_id"] == schedule.property_id and r["status"] == SwapStatus.APPROVED
+    ]
+    
+    # Update schedule entries for swapped dates
+    for swap in approved_swaps:
+        for i, entry in enumerate(schedule.schedule):
+            if entry.date in swap["requested_dates"]:
+                # Find the requesting owner's name
+                requesting_owner_name = swap["requesting_owner_name"]
+                
+                # Update the schedule entry
+                schedule.schedule[i] = ScheduleEntry(
+                    date=entry.date,
+                    owner_id=swap["requesting_owner_id"],
+                    owner_name=requesting_owner_name,
+                    is_peak_season=entry.is_peak_season,
+                    is_holiday=entry.is_holiday,
+                    is_available_for_swap=False,
+                    swap_offered_by=entry.owner_id  # Track original owner
+                )
+    
+    return schedule
 
 # Platform Stats Route
 @api_router.get("/stats")
@@ -770,11 +1064,17 @@ async def get_platform_stats():
         prop_type = prop["property_type"]
         property_types[prop_type] = property_types.get(prop_type, 0) + 1
     
+    # Calculate swap stats
+    active_offers = len([o for o in SWAP_OFFERS if o["status"] == SwapStatus.PENDING])
+    completed_swaps = len([r for r in SWAP_REQUESTS if r["status"] == SwapStatus.APPROVED])
+    
     return {
         "total_properties": total_properties,
         "total_owners": total_owners,
         "property_types": property_types,
-        "active_schedules": total_properties  # Assuming each property has active schedule
+        "active_schedules": total_properties,
+        "active_swap_offers": active_offers,
+        "completed_swaps": completed_swaps
     }
 
 # Include the router in the main app
