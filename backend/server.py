@@ -23,6 +23,12 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
+# Razorpay client initialization
+razorpay_client = razorpay.Client(auth=(
+    os.environ.get('RAZORPAY_KEY_ID', 'rzp_test_1234567890123456'),
+    os.environ.get('RAZORPAY_KEY_SECRET', 'test_secret_key_1234567890')
+))
+
 # Create the main app without a prefix
 app = FastAPI()
 
