@@ -1,38 +1,557 @@
-import { useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import axios from "axios";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Calendar } from "@/components/ui/calendar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
+import { CalendarDays, Users, Home, BarChart3, Sparkles, Trophy, Clock, TrendingUp } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+const LandingPage = () => {
+  const [showDashboard, setShowDashboard] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-cream-100 to-warm-gray-50">
+      {/* Header */}
+      <header className="bg-white/80 backdrop-blur-md border-b border-amber-200/30 sticky top-0 z-50">
+        <div className="container mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl flex items-center justify-center">
+                <Home className="w-6 h-6 text-white" />
+              </div>
+              <h1 className="text-2xl font-bold bg-gradient-to-r from-amber-800 to-orange-700 bg-clip-text text-transparent">
+                Elite Vacation Homes
+              </h1>
+            </div>
+            <Button 
+              onClick={() => setShowDashboard(true)}
+              className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white px-6 py-2 rounded-full font-medium transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+              data-testid="try-smartstay-btn"
+            >
+              Try SmartStay™
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {!showDashboard ? (
+        <div>
+          {/* Hero Section */}
+          <section className="py-20 px-6">
+            <div className="container mx-auto text-center">
+              <div className="max-w-4xl mx-auto">
+                <Badge className="mb-6 bg-amber-100 text-amber-800 px-4 py-2 text-sm font-medium rounded-full border border-amber-200">
+                  🏆 Fractional Luxury Ownership
+                </Badge>
+                <h1 className="text-6xl lg:text-7xl font-bold text-gray-900 mb-8 leading-tight">
+                  Own Your Dream
+                  <span className="block bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+                    Vacation Home
+                  </span>
+                </h1>
+                <p className="text-xl text-gray-600 mb-12 max-w-3xl mx-auto leading-relaxed">
+                  Skip the hassle and cost of full ownership. Get 1/8 to 1/2 shares in luxury vacation homes 
+                  with our AI-powered SmartStay™ scheduling that ensures fair, optimized usage for all co-owners.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                  <Button 
+                    size="lg" 
+                    onClick={() => setShowDashboard(true)}
+                    className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white px-8 py-4 text-lg rounded-full font-semibold transition-all duration-300 shadow-xl hover:shadow-2xl transform hover:-translate-y-1"
+                    data-testid="get-started-btn"
+                  >
+                    <Sparkles className="w-5 h-5 mr-2" />
+                    Experience SmartStay™
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="lg"
+                    className="border-2 border-amber-600 text-amber-700 hover:bg-amber-50 px-8 py-4 text-lg rounded-full font-semibold transition-all duration-300"
+                    data-testid="learn-more-btn"
+                  >
+                    Learn More
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Featured Property */}
+          <section className="py-16 px-6 bg-white/40 backdrop-blur-sm">
+            <div className="container mx-auto">
+              <div className="max-w-6xl mx-auto">
+                <div className="text-center mb-12">
+                  <h2 className="text-4xl font-bold text-gray-900 mb-4">Featured Property</h2>
+                  <p className="text-lg text-gray-600">Discover luxury living redefined</p>
+                </div>
+                
+                <Card className="overflow-hidden shadow-2xl border-0 bg-white/90 backdrop-blur-md">
+                  <div className="grid lg:grid-cols-2 gap-0">
+                    <div className="relative h-80 lg:h-full">
+                      <img 
+                        src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750"
+                        alt="Villa Serenity - Luxury Oceanfront Villa"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute top-4 left-4">
+                        <Badge className="bg-emerald-600 text-white px-3 py-1">
+                          Available Shares
+                        </Badge>
+                      </div>
+                    </div>
+                    <div className="p-8 lg:p-12">
+                      <h3 className="text-3xl font-bold text-gray-900 mb-4">Villa Serenity</h3>
+                      <p className="text-lg text-amber-700 mb-4 font-medium">📍 Malibu, California</p>
+                      <p className="text-gray-600 mb-8 leading-relaxed">
+                        Stunning oceanfront villa with infinity pool and private beach access. 
+                        Experience luxury living with panoramic ocean views and world-class amenities.
+                      </p>
+                      
+                      <div className="grid grid-cols-2 gap-6 mb-8">
+                        <div className="text-center p-4 bg-amber-50 rounded-xl">
+                          <div className="text-2xl font-bold text-amber-700">5</div>
+                          <div className="text-sm text-gray-600">Co-Owners</div>
+                        </div>
+                        <div className="text-center p-4 bg-emerald-50 rounded-xl">
+                          <div className="text-2xl font-bold text-emerald-700">6-13</div>
+                          <div className="text-sm text-gray-600">Weeks/Year</div>
+                        </div>
+                      </div>
+                      
+                      <Button 
+                        onClick={() => setShowDashboard(true)}
+                        className="w-full bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white py-3 rounded-xl font-semibold transition-all duration-300 shadow-lg hover:shadow-xl"
+                        data-testid="view-scheduling-btn"
+                      >
+                        <Calendar className="w-5 h-5 mr-2" />
+                        View SmartStay™ Scheduling
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              </div>
+            </div>
+          </section>
+
+          {/* AI Features */}
+          <section className="py-20 px-6">
+            <div className="container mx-auto">
+              <div className="text-center mb-16">
+                <h2 className="text-4xl font-bold text-gray-900 mb-4">Powered by AI Innovation</h2>
+                <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+                  Our proprietary SmartStay™ algorithm eliminates scheduling conflicts and ensures fair usage distribution
+                </p>
+              </div>
+              
+              <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <Card className="p-8 text-center shadow-xl border-0 bg-white/90 backdrop-blur-md hover:shadow-2xl transition-all duration-300 hover:-translate-y-1">
+                  <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                    <BarChart3 className="w-8 h-8 text-white" />
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-4">Smart Pricing</h3>
+                  <p className="text-gray-600 leading-relaxed">
+                    ML models analyze market data and co-ownership variables for optimal fractional share pricing
+                  </p>
+                </Card>
+                
+                <Card className="p-8 text-center shadow-xl border-0 bg-white/90 backdrop-blur-md hover:shadow-2xl transition-all duration-300 hover:-translate-y-1">
+                  <div className="w-16 h-16 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                    <CalendarDays className="w-8 h-8 text-white" />
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-4">SmartStay™ Scheduling</h3>
+                  <p className="text-gray-600 leading-relaxed">
+                    Proprietary algorithms ensure equitable scheduling among co-owners, fairly distributing peak seasons
+                  </p>
+                </Card>
+                
+                <Card className="p-8 text-center shadow-xl border-0 bg-white/90 backdrop-blur-md hover:shadow-2xl transition-all duration-300 hover:-translate-y-1">
+                  <div className="w-16 h-16 bg-gradient-to-r from-orange-500 to-red-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                    <TrendingUp className="w-8 h-8 text-white" />
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-4">Predictive Maintenance</h3>
+                  <p className="text-gray-600 leading-relaxed">
+                    IoT integration predicts system failures before they occur, ensuring seamless vacation experiences
+                  </p>
+                </Card>
+              </div>
+            </div>
+          </section>
+        </div>
+      ) : (
+        <SmartStayDashboard onBack={() => setShowDashboard(false)} />
+      )}
+    </div>
+  );
+};
+
+const SmartStayDashboard = ({ onBack }) => {
+  const [property, setProperty] = useState(null);
+  const [schedule, setSchedule] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [calendarData, setCalendarData] = useState({});
+
+  useEffect(() => {
+    loadPropertyAndSchedule();
+  }, [selectedYear]);
+
+  const loadPropertyAndSchedule = async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      setLoading(true);
+      
+      // Load property data
+      const propertyResponse = await axios.get(`${API}/properties/prop_1`);
+      setProperty(propertyResponse.data);
+      
+      // Generate optimized schedule
+      const scheduleResponse = await axios.get(`${API}/schedule/prop_1/${selectedYear}`);
+      setSchedule(scheduleResponse.data);
+      
+      // Process calendar data
+      const calendarMap = {};
+      scheduleResponse.data.schedule.forEach(entry => {
+        calendarMap[entry.date] = {
+          owner_name: entry.owner_name,
+          owner_id: entry.owner_id,
+          is_peak_season: entry.is_peak_season,
+          is_holiday: entry.is_holiday
+        };
+      });
+      setCalendarData(calendarMap);
+      
+    } catch (error) {
+      console.error('Error loading data:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const getOwnerColor = (ownerId) => {
+    const colors = {
+      'owner_1': 'bg-blue-500',
+      'owner_2': 'bg-green-500', 
+      'owner_3': 'bg-purple-500',
+      'owner_4': 'bg-orange-500',
+      'owner_5': 'bg-pink-500'
+    };
+    return colors[ownerId] || 'bg-gray-500';
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-amber-50 via-cream-100 to-warm-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-amber-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-lg text-gray-600">Optimizing SmartStay™ Schedule...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-cream-100 to-warm-gray-50">
+      {/* Dashboard Header */}
+      <div className="bg-white/80 backdrop-blur-md border-b border-amber-200/30 sticky top-0 z-50">
+        <div className="container mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <Button 
+                variant="ghost" 
+                onClick={onBack}
+                className="text-gray-600 hover:text-gray-900"
+                data-testid="back-to-home-btn"
+              >
+                ← Back to Home
+              </Button>
+              <div className="h-6 w-px bg-gray-300"></div>
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">SmartStay™ Dashboard</h1>
+                <p className="text-sm text-gray-600">{property?.name} • {selectedYear}</p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <Button
+                variant="outline"
+                onClick={() => setSelectedYear(selectedYear - 1)}
+                className="text-sm"
+                data-testid="previous-year-btn"
+              >
+                {selectedYear - 1}
+              </Button>
+              <span className="text-lg font-semibold text-gray-900">{selectedYear}</span>
+              <Button
+                variant="outline"
+                onClick={() => setSelectedYear(selectedYear + 1)}
+                className="text-sm"
+                data-testid="next-year-btn"
+              >
+                {selectedYear + 1}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-6 py-8">
+        <Tabs defaultValue="schedule" className="space-y-8">
+          <TabsList className="grid w-full grid-cols-3 bg-white/80 backdrop-blur-md">
+            <TabsTrigger value="schedule" className="data-[state=active]:bg-amber-100" data-testid="schedule-tab">
+              <CalendarDays className="w-4 h-4 mr-2" />
+              Schedule
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="data-[state=active]:bg-amber-100" data-testid="analytics-tab">
+              <BarChart3 className="w-4 h-4 mr-2" />
+              Analytics
+            </TabsTrigger>
+            <TabsTrigger value="owners" className="data-[state=active]:bg-amber-100" data-testid="owners-tab">
+              <Users className="w-4 h-4 mr-2" />
+              Co-Owners
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Schedule Tab */}
+          <TabsContent value="schedule" className="space-y-8">
+            <div className="grid lg:grid-cols-3 gap-8">
+              {/* Calendar */}
+              <Card className="lg:col-span-2 shadow-xl border-0 bg-white/90 backdrop-blur-md">
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <CalendarDays className="w-5 h-5 mr-2 text-amber-600" />
+                    Annual Usage Calendar
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="calendar-grid">
+                    {Array.from({ length: 12 }, (_, monthIndex) => {
+                      const monthDate = new Date(selectedYear, monthIndex, 1);
+                      const monthName = monthDate.toLocaleDateString('en-US', { month: 'long' });
+                      const daysInMonth = new Date(selectedYear, monthIndex + 1, 0).getDate();
+                      
+                      return (
+                        <div key={monthIndex} className="mb-6">
+                          <h3 className="text-lg font-semibold text-gray-900 mb-3">{monthName}</h3>
+                          <div className="grid grid-cols-7 gap-1">
+                            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(day => (
+                              <div key={day} className="text-xs text-gray-500 text-center py-1 font-medium">
+                                {day}
+                              </div>
+                            ))}
+                            {Array.from({ length: daysInMonth }, (_, dayIndex) => {
+                              const date = new Date(selectedYear, monthIndex, dayIndex + 1);
+                              const dateStr = date.toISOString().split('T')[0];
+                              const dayData = calendarData[dateStr];
+                              
+                              return (
+                                <div
+                                  key={dayIndex}
+                                  className={`
+                                    text-xs h-8 w-8 flex items-center justify-center rounded cursor-pointer
+                                    ${dayData 
+                                      ? `${getOwnerColor(dayData.owner_id)} text-white font-medium` 
+                                      : 'bg-gray-100 text-gray-400 hover:bg-gray-200'
+                                    }
+                                    ${dayData?.is_peak_season ? 'ring-2 ring-yellow-400' : ''}
+                                    ${dayData?.is_holiday ? 'ring-2 ring-red-400' : ''}
+                                  `}
+                                  title={dayData ? `${dayData.owner_name}${dayData.is_peak_season ? ' (Peak)' : ''}${dayData.is_holiday ? ' (Holiday)' : ''}` : 'Available'}
+                                  data-testid={`calendar-day-${dateStr}`}
+                                >
+                                  {dayIndex + 1}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Legend and Stats */}
+              <div className="space-y-6">
+                {/* Owner Legend */}
+                <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+                  <CardHeader>
+                    <CardTitle className="text-lg">Co-Owner Legend</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {property?.owners.map(owner => (
+                        <div key={owner.id} className="flex items-center space-x-3">
+                          <div className={`w-4 h-4 rounded ${getOwnerColor(owner.id)}`}></div>
+                          <div>
+                            <div className="font-medium text-sm text-gray-900">{owner.name}</div>
+                            <div className="text-xs text-gray-500">{owner.ownership_share} share</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-4 pt-4 border-t border-gray-200">
+                      <div className="flex items-center space-x-2 mb-2">
+                        <div className="w-4 h-4 rounded ring-2 ring-yellow-400 bg-gray-300"></div>
+                        <span className="text-xs text-gray-600">Peak Season</span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <div className="w-4 h-4 rounded ring-2 ring-red-400 bg-gray-300"></div>
+                        <span className="text-xs text-gray-600">Holiday Period</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Optimization Score */}
+                <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+                  <CardHeader>
+                    <CardTitle className="flex items-center text-lg">
+                      <Trophy className="w-5 h-5 mr-2 text-amber-600" />
+                      Optimization Score
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-center mb-4">
+                      <div className="text-3xl font-bold text-emerald-600" data-testid="conflict-resolution-score">
+                        {schedule ? Math.round(schedule.conflict_resolution_score * 100) : 0}%
+                      </div>
+                      <p className="text-sm text-gray-600">Conflict Resolution</p>
+                    </div>
+                    <Progress 
+                      value={schedule ? schedule.conflict_resolution_score * 100 : 0} 
+                      className="mb-4"
+                    />
+                    <p className="text-xs text-gray-500 text-center">
+                      SmartStay™ successfully resolved scheduling conflicts while maximizing owner satisfaction
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </TabsContent>
+
+          {/* Analytics Tab */}
+          <TabsContent value="analytics" className="space-y-8">
+            <div className="grid md:grid-cols-2 gap-8">
+              {/* Peak Week Distribution */}
+              <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+                <CardHeader>
+                  <CardTitle>Peak Season Distribution</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {property?.owners.map(owner => {
+                      const peakDays = schedule?.peak_week_distribution[owner.id] || 0;
+                      const totalDays = schedule?.optimization_summary.owner_allocations[owner.id] || 0;
+                      const percentage = totalDays > 0 ? (peakDays / totalDays * 100) : 0;
+                      
+                      return (
+                        <div key={owner.id} data-testid={`peak-distribution-${owner.id}`}>
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="text-sm font-medium text-gray-900">{owner.name}</span>
+                            <span className="text-sm text-gray-600">{peakDays} peak days</span>
+                          </div>
+                          <Progress value={percentage} className="h-2" />
+                          <p className="text-xs text-gray-500 mt-1">
+                            {Math.round(percentage)}% of their total allocation
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Allocation Efficiency */}
+              <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+                <CardHeader>
+                  <CardTitle>Allocation Efficiency</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-center mb-6">
+                    <div className="text-4xl font-bold text-emerald-600" data-testid="allocation-efficiency">
+                      {schedule ? Math.round(schedule.optimization_summary.allocation_efficiency * 100) : 0}%
+                    </div>
+                    <p className="text-sm text-gray-600">Target Achievement</p>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    {property?.owners.map(owner => {
+                      const allocated = schedule?.optimization_summary.owner_allocations[owner.id] || 0;
+                      const target = schedule?.optimization_summary.target_allocations[owner.id] || 0;
+                      const efficiency = target > 0 ? (allocated / target * 100) : 0;
+                      
+                      return (
+                        <div key={owner.id} className="flex justify-between items-center">
+                          <span className="text-sm text-gray-600">{owner.name}</span>
+                          <div className="text-right">
+                            <div className="text-sm font-medium text-gray-900">{allocated}/{target} days</div>
+                            <div className="text-xs text-gray-500">{Math.round(efficiency)}%</div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* Owners Tab */}
+          <TabsContent value="owners" className="space-y-8">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {property?.owners.map(owner => (
+                <Card key={owner.id} className="shadow-xl border-0 bg-white/90 backdrop-blur-md" data-testid={`owner-card-${owner.id}`}>
+                  <CardHeader>
+                    <CardTitle className="flex items-center">
+                      <div className={`w-4 h-4 rounded mr-3 ${getOwnerColor(owner.id)}`}></div>
+                      {owner.name}
+                    </CardTitle>
+                    <Badge variant="secondary" className="w-fit">
+                      {owner.ownership_share} ownership
+                    </Badge>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-900 mb-2">Season Preferences</h4>
+                        <div className="grid grid-cols-2 gap-2">
+                          {Object.entries(owner.season_preferences).map(([season, pref]) => (
+                            <div key={season} className="text-xs">
+                              <span className="capitalize font-medium">{season}:</span>
+                              <Badge 
+                                variant={pref === 'must_have' ? 'default' : pref === 'prefer' ? 'secondary' : 'outline'}
+                                className="ml-1 text-xs"
+                              >
+                                {pref.replace('_', ' ')}
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-900 mb-2">Allocated Days</h4>
+                        <div className="text-2xl font-bold text-emerald-600">
+                          {schedule?.optimization_summary.owner_allocations[owner.id] || 0}
+                        </div>
+                        <p className="text-xs text-gray-500">
+                          Target: {schedule?.optimization_summary.target_allocations[owner.id] || 0} days
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   );
 };
@@ -42,8 +561,8 @@ function App() {
     <div className="App">
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
+          <Route path="/" element={<LandingPage />}>
+            <Route index element={<LandingPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
