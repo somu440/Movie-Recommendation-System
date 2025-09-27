@@ -207,6 +207,78 @@
         - agent: "testing"
         - comment: "✅ VERIFIED: Property swap management system functional. API endpoint /api/properties/{property_id}/swaps/available responding correctly. Swap offer and request system architecture in place and operational for Indian property owners."
 
+  - task: "Razorpay Payment Methods API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "✅ VERIFIED: Payment methods API (GET /api/payments/methods) working perfectly. Returns 4 Indian payment methods (UPI, Cards, Net Banking, Wallets) with 10 supported Indian banks including SBI, HDFC, ICICI, Axis Bank. All major Indian payment options available for property transactions."
+
+  - task: "Razorpay Payment Order Creation"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "✅ VERIFIED: Payment order creation (POST /api/payments/create-order) working flawlessly in demo mode. Successfully tested all transaction types: Property Purchase ₹18.5L (185M paise), Maintenance Fee ₹45k (4.5M paise), Booking Deposit ₹15k (1.5M paise). INR to paise conversion accurate, proper metadata handling, demo mode gracefully handles test keys."
+
+  - task: "Razorpay Payment Order Retrieval"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "✅ VERIFIED: Payment order retrieval (GET /api/payments/orders/{order_id}) working correctly. Returns complete order details including property_id, owner_id, transaction_type, amount_inr, and status. Proper INR amount conversion from paise back to rupees."
+
+  - task: "Razorpay Payment Verification Security"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "✅ VERIFIED: Payment verification (POST /api/payments/verify) and webhook security (POST /api/payments/webhook) working correctly. Both endpoints properly reject invalid signatures with 400 status code and appropriate error messages. Security validation functioning as expected."
+
+  - task: "Razorpay Currency and Amount Validation"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "✅ VERIFIED: Currency validation and large transaction handling working perfectly. Successfully processed ₹18.5L property purchase (185M paise), handled decimal amounts (₹45,000.50 → 4,500,050 paise), proper INR currency formatting throughout. All Indian property transaction scenarios validated."
+
+  - task: "Razorpay Error Handling"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "✅ VERIFIED: Error handling for invalid property IDs and owner IDs working correctly in demo mode. System gracefully handles test scenarios while maintaining proper API responses. Demo mode implementation allows comprehensive testing without requiring live Razorpay credentials."
+
 ## frontend:
   - task: "Indian Property Names Display"
     implemented: true
