@@ -592,6 +592,15 @@ const PropertyDashboard = ({ properties, selectedPropertyId, onBack, onPropertyS
             </div>
           </TabsContent>
 
+          {/* Swaps Tab */}
+          <TabsContent value="swaps" className="space-y-8">
+            <SwapsManager 
+              property={property} 
+              currentPropertyId={currentPropertyId} 
+              selectedYear={selectedYear}
+            />
+          </TabsContent>
+
           {/* Analytics Tab */}
           <TabsContent value="analytics" className="space-y-8">
             <div className="grid md:grid-cols-2 gap-8">
