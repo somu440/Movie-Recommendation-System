@@ -274,6 +274,376 @@ const LandingPage = () => {
   );
 };
 
+const IoTDashboard = ({ property, currentPropertyId }) => {
+  const [propertyHealth, setPropertyHealth] = useState(null);
+  const [alerts, setAlerts] = useState([]);
+  const [sensorReadings, setSensorReadings] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (currentPropertyId) {
+      loadIoTData();
+    }
+  }, [currentPropertyId]);
+
+  const loadIoTData = async () => {
+    try {
+      setLoading(true);
+      
+      // Load property health status
+      const healthResponse = await axios.get(`${API}/properties/${currentPropertyId}/health`);
+      setPropertyHealth(healthResponse.data);
+
+      // Load maintenance alerts
+      const alertsResponse = await axios.get(`${API}/properties/${currentPropertyId}/maintenance/alerts`);
+      setAlerts(alertsResponse.data);
+
+      // Load recent sensor readings
+      const readingsResponse = await axios.get(`${API}/properties/${currentPropertyId}/sensors/readings?hours=24`);
+      setSensorReadings(readingsResponse.data);
+      
+    } catch (error) {
+      console.error('Error loading IoT data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const generateMockData = async () => {
+    try {
+      await axios.post(`${API}/properties/${currentPropertyId}/sensors/generate-mock-data`);
+      // Reload data after generating
+      loadIoTData();
+    } catch (error) {
+      console.error('Error generating mock data:', error);
+    }
+  };
+
+  const acknowledgeAlert = async (alertId) => {
+    try {
+      await axios.put(`${API}/maintenance/alerts/${alertId}/acknowledge`);
+      loadIoTData(); // Reload to show updated status
+    } catch (error) {
+      console.error('Error acknowledging alert:', error);
+    }
+  };
+
+  const resolveAlert = async (alertId) => {
+    try {
+      await axios.put(`${API}/maintenance/alerts/${alertId}/resolve`);
+      loadIoTData(); // Reload to show updated status
+    } catch (error) {
+      console.error('Error resolving alert:', error);
+    }
+  };
+
+  const getSystemStatusIcon = (status) => {
+    switch (status) {
+      case 'alert': return <AlertTriangle className="w-5 h-5 text-red-500" />;
+      case 'warning': return <AlertTriangle className="w-5 h-5 text-yellow-500" />;
+      default: return <CheckCircle className="w-5 h-5 text-green-500" />;
+    }
+  };
+
+  const getSensorIcon = (sensorType) => {
+    if (sensorType.includes('temperature')) return <Thermometer className="w-4 h-4" />;
+    if (sensorType.includes('humidity')) return <Droplets className="w-4 h-4" />;
+    if (sensorType.includes('energy')) return <Zap className="w-4 h-4" />;
+    if (sensorType.includes('air_quality')) return <Wind className="w-4 h-4" />;
+    return <Activity className="w-4 h-4" />;
+  };
+
+  const getPriorityColor = (priority) => {
+    switch (priority) {
+      case 'critical': return 'bg-red-100 text-red-800 border-red-200';
+      case 'high': return 'bg-orange-100 text-orange-800 border-orange-200';
+      case 'medium': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      default: return 'bg-blue-100 text-blue-800 border-blue-200';
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="w-8 h-8 border-4 border-amber-600 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Property Health Overview */}
+      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-gray-600">Overall Health</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center space-x-3">
+              <div className="text-3xl font-bold text-emerald-600" data-testid="health-score">
+                {propertyHealth ? Math.round(propertyHealth.overall_health_score) : 0}%
+              </div>
+              <div className="flex-1">
+                <Progress 
+                  value={propertyHealth ? propertyHealth.overall_health_score : 0} 
+                  className="h-2"
+                />
+                <p className="text-xs text-gray-500 mt-1">Property Systems</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-gray-600">Active Alerts</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center space-x-3">
+              <AlertTriangle className="w-8 h-8 text-orange-500" />
+              <div>
+                <div className="text-2xl font-bold text-gray-900" data-testid="active-alerts-count">
+                  {propertyHealth ? propertyHealth.active_alerts_count : 0}
+                </div>
+                <p className="text-xs text-gray-500">Require Attention</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-gray-600">Energy Efficiency</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center space-x-3">
+              <Zap className="w-8 h-8 text-green-500" />
+              <div>
+                <div className="text-2xl font-bold text-green-600" data-testid="energy-efficiency">
+                  {propertyHealth ? Math.round(propertyHealth.energy_efficiency_score) : 0}%
+                </div>
+                <p className="text-xs text-gray-500">Efficiency Rating</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-gray-600">Maintenance Due</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center space-x-3">
+              <Clock className="w-8 h-8 text-blue-500" />
+              <div>
+                <div className="text-2xl font-bold text-blue-600" data-testid="maintenance-due-count">
+                  {propertyHealth ? propertyHealth.maintenance_items_due : 0}
+                </div>
+                <p className="text-xs text-gray-500">Items This Week</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-8">
+        {/* System Status */}
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Activity className="w-5 h-5 mr-2 text-blue-600" />
+              System Status
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {propertyHealth?.system_status ? (
+              <div className="space-y-4">
+                {Object.entries(propertyHealth.system_status).map(([system, status]) => (
+                  <div key={system} className="flex items-center justify-between p-3 rounded-lg bg-gray-50">
+                    <div className="flex items-center space-x-3">
+                      {getSystemStatusIcon(status)}
+                      <span className="font-medium text-gray-900">{system}</span>
+                    </div>
+                    <Badge 
+                      className={`capitalize ${
+                        status === 'normal' ? 'bg-green-100 text-green-800' :
+                        status === 'warning' ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-red-100 text-red-800'
+                      }`}
+                    >
+                      {status}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <Activity className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <p className="text-gray-500">No sensor data available</p>
+                <Button 
+                  onClick={generateMockData}
+                  className="mt-4 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white"
+                  data-testid="generate-iot-data-btn"
+                >
+                  Generate Demo Data
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Active Alerts */}
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <AlertTriangle className="w-5 h-5 mr-2 text-orange-600" />
+              Maintenance Alerts
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {alerts.length === 0 ? (
+              <div className="text-center py-8">
+                <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
+                <p className="text-green-600 font-medium">All Systems Operating Normally</p>
+                <p className="text-sm text-gray-500 mt-2">No maintenance alerts at this time</p>
+              </div>
+            ) : (
+              <div className="space-y-4 max-h-64 overflow-y-auto">
+                {alerts.map((alert) => (
+                  <Card key={alert.id} className={`p-4 border ${getPriorityColor(alert.priority)}`}>
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Badge className={`capitalize ${getPriorityColor(alert.priority)}`}>
+                            {alert.priority}
+                          </Badge>
+                          <span className="text-xs text-gray-500">
+                            {new Date(alert.created_at).toLocaleDateString()}
+                          </span>
+                        </div>
+                        <h4 className="font-semibold text-gray-900">{alert.alert_type}</h4>
+                        <p className="text-sm text-gray-600 mb-2">{alert.message}</p>
+                        <p className="text-xs text-gray-500 italic">
+                          Recommended: {alert.recommended_action}
+                        </p>
+                        {alert.estimated_cost && (
+                          <p className="text-xs text-gray-500 mt-1">
+                            Estimated Cost: ${Math.round(alert.estimated_cost)}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex flex-col space-y-2 ml-4">
+                        {alert.status === 'active' && (
+                          <>
+                            <Button 
+                              size="sm"
+                              onClick={() => acknowledgeAlert(alert.id)}
+                              className="bg-blue-500 hover:bg-blue-600 text-white text-xs px-2 py-1"
+                              data-testid={`acknowledge-alert-${alert.id}`}
+                            >
+                              Acknowledge
+                            </Button>
+                            <Button 
+                              size="sm"
+                              onClick={() => resolveAlert(alert.id)}
+                              className="bg-green-500 hover:bg-green-600 text-white text-xs px-2 py-1"
+                              data-testid={`resolve-alert-${alert.id}`}
+                            >
+                              Resolve
+                            </Button>
+                          </>
+                        )}
+                        {alert.status === 'acknowledged' && (
+                          <Badge className="bg-blue-100 text-blue-800">
+                            Acknowledged
+                          </Badge>
+                        )}
+                        {alert.status === 'resolved' && (
+                          <Badge className="bg-green-100 text-green-800">
+                            Resolved
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Recent Sensor Readings */}
+      {sensorReadings.length > 0 && (
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Activity className="w-5 h-5 mr-2 text-green-600" />
+              Recent Sensor Activity (Last 24 Hours)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {sensorReadings.slice(0, 6).map((reading) => (
+                <Card key={reading.id} className="p-4 border border-gray-200">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center space-x-2">
+                      {getSensorIcon(reading.sensor_type)}
+                      <span className="text-sm font-medium text-gray-900 capitalize">
+                        {reading.sensor_type.replace('_', ' ')}
+                      </span>
+                    </div>
+                    <Badge className={reading.is_normal ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
+                      {reading.is_normal ? 'Normal' : 'Alert'}
+                    </Badge>
+                  </div>
+                  <div className="text-2xl font-bold text-gray-900 mb-1">
+                    {reading.value} {reading.unit}
+                  </div>
+                  <p className="text-xs text-gray-500">{reading.sensor_location}</p>
+                  <p className="text-xs text-gray-400">
+                    {new Date(reading.timestamp).toLocaleTimeString()}
+                  </p>
+                </Card>
+              ))}
+            </div>
+            {sensorReadings.length > 6 && (
+              <p className="text-center text-sm text-gray-500 mt-4">
+                +{sensorReadings.length - 6} more sensor readings available
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Predictive Insights */}
+      {propertyHealth?.predicted_issues && propertyHealth.predicted_issues.length > 0 && (
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <TrendingUp className="w-5 h-5 mr-2 text-purple-600" />
+              Predictive Insights
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {propertyHealth.predicted_issues.map((issue, index) => (
+                <div key={index} className="flex items-start space-x-3 p-3 rounded-lg bg-purple-50 border border-purple-200">
+                  <TrendingUp className="w-5 h-5 text-purple-600 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium text-purple-900">{issue}</p>
+                    <p className="text-xs text-purple-600">Proactive maintenance recommended</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+};
+
 const SwapsManager = ({ property, currentPropertyId, selectedYear }) => {
   const [availableDays, setAvailableDays] = useState([]);
   const [swapRequests, setSwapRequests] = useState({ incoming: [], outgoing: [] });
