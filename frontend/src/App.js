@@ -1329,6 +1329,225 @@ const SwapsManager = ({ property, currentPropertyId, selectedYear }) => {
   );
 };
 
+const PaymentDashboard = ({ property, currentPropertyId }) => {
+  const [selectedOwner, setSelectedOwner] = useState("owner_priya");
+  const [paymentHistory, setPaymentHistory] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  const handlePaymentSuccess = (paymentDetails) => {
+    console.log('Payment successful:', paymentDetails);
+    
+    // Add to payment history
+    const newTransaction = {
+      id: paymentDetails.paymentId,
+      orderId: paymentDetails.orderId,
+      amount: paymentDetails.amount,
+      type: paymentDetails.transactionType,
+      status: 'paid',
+      timestamp: new Date().toISOString()
+    };
+    
+    setPaymentHistory(prev => [newTransaction, ...prev]);
+    
+    // Show success message (you could use a toast library here)
+    alert(`Payment of ${formatCurrency(paymentDetails.amount)} completed successfully!`);
+  };
+
+  const handlePaymentError = (error) => {
+    console.error('Payment failed:', error);
+    alert(`Payment failed: ${error}`);
+  };
+
+  const formatCurrency = (amount) => {
+    if (amount >= 10000000) {
+      return `₹${(amount / 10000000).toFixed(1)} Cr`;
+    } else if (amount >= 100000) {
+      return `₹${(amount / 100000).toFixed(1)} L`;
+    } else {
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      }).format(amount);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="w-8 h-8 border-4 border-amber-600 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Property Purchase Options */}
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Share Purchase */}
+        <Card className="shadow-xl border-0 bg-gradient-to-br from-blue-50 to-indigo-50 backdrop-blur-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg font-bold text-blue-800">Purchase Property Share</CardTitle>
+            <p className="text-sm text-blue-600">Become a co-owner of this luxury property</p>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="text-center p-4 bg-white/70 rounded-lg">
+                <div className="text-2xl font-bold text-blue-700">₹18.5 L</div>
+                <div className="text-sm text-gray-600">1/8 Share (45 days/year)</div>
+              </div>
+              <PaymentButton
+                amount={1850000}
+                propertyId={currentPropertyId}
+                ownerId={selectedOwner}
+                transactionType="property_purchase"
+                onSuccess={handlePaymentSuccess}
+                onError={handlePaymentError}
+                variant="default"
+                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
+                data-testid="purchase-share-btn"
+              >
+                Buy 1/8 Share
+              </PaymentButton>
+              <p className="text-xs text-gray-500 text-center">
+                Includes legal documentation, registration fees, and first year maintenance
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Maintenance Fee */}
+        <Card className="shadow-xl border-0 bg-gradient-to-br from-green-50 to-emerald-50 backdrop-blur-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg font-bold text-green-800">Annual Maintenance</CardTitle>
+            <p className="text-sm text-green-600">Property upkeep and management fees</p>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="text-center p-4 bg-white/70 rounded-lg">
+                <div className="text-2xl font-bold text-green-700">₹45,000</div>
+                <div className="text-sm text-gray-600">Annual Fee (1/8 Share)</div>
+              </div>
+              <PaymentButton
+                amount={45000}
+                propertyId={currentPropertyId}
+                ownerId={selectedOwner}
+                transactionType="maintenance_fee"
+                onSuccess={handlePaymentSuccess}
+                onError={handlePaymentError}
+                variant="outline"
+                className="w-full border-green-600 text-green-700 hover:bg-green-50"
+                data-testid="maintenance-fee-btn"
+              >
+                Pay Maintenance Fee
+              </PaymentButton>
+              <p className="text-xs text-gray-500 text-center">
+                Covers cleaning, utilities, repairs, and property management
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Booking Deposit */}
+        <Card className="shadow-xl border-0 bg-gradient-to-br from-orange-50 to-amber-50 backdrop-blur-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg font-bold text-orange-800">Booking Deposit</CardTitle>
+            <p className="text-sm text-orange-600">Secure your vacation dates</p>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="text-center p-4 bg-white/70 rounded-lg">
+                <div className="text-2xl font-bold text-orange-700">₹15,000</div>
+                <div className="text-sm text-gray-600">Refundable Deposit</div>
+              </div>
+              <PaymentButton
+                amount={15000}
+                propertyId={currentPropertyId}
+                ownerId={selectedOwner}
+                transactionType="booking_deposit"
+                onSuccess={handlePaymentSuccess}
+                onError={handlePaymentError}
+                variant="outline"
+                className="w-full border-orange-600 text-orange-700 hover:bg-orange-50"
+                data-testid="booking-deposit-btn"
+              >
+                Pay Booking Deposit
+              </PaymentButton>
+              <p className="text-xs text-gray-500 text-center">
+                Refunded if cancelled 30+ days in advance
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Owner Selection */}
+      <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Users className="w-5 h-5 mr-2 text-amber-600" />
+            Payment Account
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Select value={selectedOwner} onValueChange={setSelectedOwner}>
+            <SelectTrigger className="w-64" data-testid="payment-owner-selector">
+              <SelectValue placeholder="Select owner account" />
+            </SelectTrigger>
+            <SelectContent>
+              {property?.owners.map((owner) => (
+                <SelectItem key={owner.id} value={owner.id}>
+                  {owner.name} ({owner.ownership_share})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>
+
+      {/* Payment Methods */}
+      <PaymentMethods />
+
+      {/* Payment History */}
+      {paymentHistory.length > 0 && (
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <CheckCircle className="w-5 h-5 mr-2 text-green-600" />
+              Recent Transactions
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {paymentHistory.slice(0, 5).map((transaction) => (
+                <div key={transaction.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                  <div>
+                    <div className="font-medium text-gray-900">
+                      {transaction.type.replace('_', ' ').toUpperCase()}
+                    </div>
+                    <div className="text-sm text-gray-500">
+                      {new Date(transaction.timestamp).toLocaleString()}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-bold text-green-600">
+                      {formatCurrency(transaction.amount)}
+                    </div>
+                    <Badge className="bg-green-100 text-green-800 text-xs">
+                      {transaction.status}
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+};
+
 const PropertyDashboard = ({ properties, selectedPropertyId, onBack, onPropertySelect }) => {
   const [property, setProperty] = useState(null);
   const [schedule, setSchedule] = useState(null);
