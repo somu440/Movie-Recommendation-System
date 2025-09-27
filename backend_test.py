@@ -933,6 +933,32 @@ class BackendTester:
         # Swap management
         self.test_swap_functionality()
         
+        print("💳 RAZORPAY PAYMENT GATEWAY TESTING")
+        print("-" * 40)
+        
+        # Payment API endpoints
+        self.test_payment_methods()
+        
+        # Payment scenarios with different amounts
+        self.test_create_payment_order_property_purchase()
+        self.test_create_payment_order_maintenance_fee()
+        self.test_create_payment_order_booking_deposit()
+        
+        # Order management
+        self.test_get_payment_order()
+        
+        # Security and validation
+        self.test_payment_verification_invalid_signature()
+        self.test_webhook_invalid_signature()
+        
+        # Error handling
+        self.test_payment_order_invalid_property()
+        self.test_payment_order_invalid_owner()
+        
+        # Currency and amount validation
+        self.test_large_transaction_amount()
+        self.test_currency_validation()
+        
         # Summary
         self.print_summary()
 
