@@ -11,6 +11,7 @@ import uuid
 from datetime import datetime, timezone, date, timedelta
 import random
 from enum import Enum
+import math
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -61,6 +62,79 @@ class SwapType(str, Enum):
     OFFER_DAYS = "offer_days"        # Owner offering their days to others
     REQUEST_DAYS = "request_days"    # Owner requesting available days
     DIRECT_SWAP = "direct_swap"      # Two owners directly swapping dates
+
+# IoT and Maintenance Models
+class SensorType(str, Enum):
+    HVAC_TEMPERATURE = "hvac_temperature"
+    HVAC_RUNTIME = "hvac_runtime"
+    HUMIDITY = "humidity"
+    WATER_PRESSURE = "water_pressure"
+    WATER_LEAK = "water_leak"
+    SECURITY_ACCESS = "security_access"
+    AIR_QUALITY = "air_quality"
+    ENERGY_USAGE = "energy_usage"
+    SMOKE_DETECTOR = "smoke_detector"
+    CARBON_MONOXIDE = "carbon_monoxide"
+
+class AlertPriority(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+class AlertStatus(str, Enum):
+    ACTIVE = "active"
+    ACKNOWLEDGED = "acknowledged"
+    RESOLVED = "resolved"
+    SCHEDULED = "scheduled"
+
+class MaintenanceType(str, Enum):
+    PREVENTIVE = "preventive"
+    CORRECTIVE = "corrective"
+    EMERGENCY = "emergency"
+    INSPECTION = "inspection"
+
+class SensorReading(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    property_id: str
+    sensor_type: SensorType
+    sensor_location: str  # e.g., "Living Room", "Master Bedroom", "Pool Area"
+    value: float
+    unit: str  # e.g., "°F", "%", "psi", "ppm"
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    is_normal: bool = True
+    
+class SensorReadingCreate(BaseModel):
+    property_id: str
+    sensor_type: SensorType
+    sensor_location: str
+    value: float
+    unit: str
+
+class MaintenanceAlert(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    property_id: str
+    sensor_type: Optional[SensorType] = None
+    alert_type: str  # e.g., "HVAC Filter Replacement", "Water Leak Detected"
+    priority: AlertPriority
+    status: AlertStatus = AlertStatus.ACTIVE
+    message: str
+    recommended_action: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    acknowledged_at: Optional[datetime] = None
+    resolved_at: Optional[datetime] = None
+    maintenance_due_date: Optional[datetime] = None
+    estimated_cost: Optional[float] = None
+    
+class PropertyHealthStatus(BaseModel):
+    property_id: str
+    overall_health_score: float  # 0-100
+    last_updated: datetime
+    system_status: Dict[str, str]  # {system_name: status}
+    active_alerts_count: int
+    maintenance_items_due: int
+    energy_efficiency_score: float
+    predicted_issues: List[str]
 
 class Owner(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -170,7 +244,7 @@ class AvailableDay(BaseModel):
     offer_id: str
     reason: Optional[str] = None
 
-# Initialize sample properties data (same as before but with swap functionality)
+# Initialize sample properties data (same as before)
 SAMPLE_PROPERTIES = [
     {
         "id": "prop_villa_serenity",
@@ -450,9 +524,11 @@ SAMPLE_PROPERTIES = [
     }
 ]
 
-# In-memory storage for swaps (in production, this would be in MongoDB)
+# In-memory storage for swaps and IoT data (in production, this would be in MongoDB)
 SWAP_OFFERS = []
 SWAP_REQUESTS = []
+SENSOR_READINGS = []
+MAINTENANCE_ALERTS = []
 
 def get_share_days(share: OwnershipShare) -> int:
     """Calculate annual days based on ownership share"""
@@ -549,6 +625,201 @@ def calculate_preference_score(owner: Dict, date_obj: date, holidays: Dict[str, 
         score += 0.2
     
     return max(0, min(1, score))  # Clamp between 0 and 1
+
+# IoT Sensor Functions
+def generate_mock_sensor_reading(property_id: str, sensor_type: SensorType, location: str) -> SensorReading:
+    """Generate realistic mock sensor data"""
+    
+    now = datetime.now(timezone.utc)
+    
+    # Define normal ranges and units for each sensor type
+    sensor_specs = {
+        SensorType.HVAC_TEMPERATURE: {"range": (68, 75), "unit": "°F", "variation": 2},
+        SensorType.HVAC_RUNTIME: {"range": (40, 70), "unit": "%", "variation": 10},
+        SensorType.HUMIDITY: {"range": (40, 60), "unit": "%", "variation": 5},
+        SensorType.WATER_PRESSURE: {"range": (40, 80), "unit": "psi", "variation": 5},
+        SensorType.WATER_LEAK: {"range": (0, 0), "unit": "detected", "variation": 0},
+        SensorType.AIR_QUALITY: {"range": (50, 150), "unit": "AQI", "variation": 20},
+        SensorType.ENERGY_USAGE: {"range": (15, 45), "unit": "kWh", "variation": 8},
+        SensorType.SMOKE_DETECTOR: {"range": (0, 0), "unit": "ppm", "variation": 0},
+        SensorType.CARBON_MONOXIDE: {"range": (0, 5), "unit": "ppm", "variation": 1}
+    }
+    
+    spec = sensor_specs.get(sensor_type, {"range": (0, 100), "unit": "units", "variation": 10})
+    
+    # Generate value with some realistic variation
+    base_value = (spec["range"][0] + spec["range"][1]) / 2
+    variation = spec["variation"]
+    
+    # Add time-based patterns (e.g., higher HVAC usage during day)
+    hour_factor = 1.0
+    if sensor_type in [SensorType.HVAC_TEMPERATURE, SensorType.ENERGY_USAGE]:
+        hour_factor = 0.8 + 0.4 * math.sin((now.hour - 6) * math.pi / 12)  # Peak midday
+    
+    value = base_value * hour_factor + random.uniform(-variation, variation)
+    value = max(spec["range"][0], min(spec["range"][1] + variation * 2, value))
+    
+    # Occasionally generate anomalous readings for demonstration
+    is_normal = True
+    if random.random() < 0.05:  # 5% chance of anomaly
+        if sensor_type == SensorType.WATER_LEAK:
+            value = 1  # Leak detected
+        elif sensor_type == SensorType.HVAC_TEMPERATURE:
+            value = random.choice([85, 60])  # Too hot or cold
+        elif sensor_type == SensorType.HUMIDITY:
+            value = random.choice([85, 25])  # Too humid or dry
+        elif sensor_type == SensorType.WATER_PRESSURE:
+            value = random.choice([15, 95])  # Low or high pressure
+        is_normal = False
+    
+    return SensorReading(
+        property_id=property_id,
+        sensor_type=sensor_type,
+        sensor_location=location,
+        value=round(value, 1),
+        unit=spec["unit"],
+        timestamp=now,
+        is_normal=is_normal
+    )
+
+def analyze_sensor_reading(reading: SensorReading) -> Optional[MaintenanceAlert]:
+    """Analyze sensor reading and generate maintenance alert if needed"""
+    
+    if reading.is_normal:
+        return None
+    
+    # Define alert rules based on sensor type and value
+    alert_rules = {
+        SensorType.HVAC_TEMPERATURE: {
+            "high": {"threshold": 80, "alert": "HVAC Overheating Detected", "priority": AlertPriority.HIGH,
+                    "action": "Check HVAC system immediately - potential equipment failure"},
+            "low": {"threshold": 62, "alert": "HVAC Underperforming", "priority": AlertPriority.MEDIUM,
+                   "action": "Inspect thermostat settings and air filters"}
+        },
+        SensorType.HUMIDITY: {
+            "high": {"threshold": 70, "alert": "High Humidity Alert", "priority": AlertPriority.MEDIUM,
+                    "action": "Check ventilation system - mold risk prevention required"},
+            "low": {"threshold": 30, "alert": "Low Humidity Warning", "priority": AlertPriority.LOW,
+                   "action": "Consider humidification to prevent wood damage"}
+        },
+        SensorType.WATER_LEAK: {
+            "detected": {"threshold": 0.5, "alert": "Water Leak Detected", "priority": AlertPriority.CRITICAL,
+                        "action": "EMERGENCY: Shut off water main and contact plumber immediately"}
+        },
+        SensorType.WATER_PRESSURE: {
+            "high": {"threshold": 90, "alert": "High Water Pressure", "priority": AlertPriority.MEDIUM,
+                    "action": "Install pressure regulator to prevent pipe damage"},
+            "low": {"threshold": 20, "alert": "Low Water Pressure", "priority": AlertPriority.MEDIUM,
+                   "action": "Check for leaks or blockages in water system"}
+        }
+    }
+    
+    rules = alert_rules.get(reading.sensor_type, {})
+    
+    for condition, rule in rules.items():
+        if condition == "high" and reading.value > rule["threshold"]:
+            alert = rule
+            break
+        elif condition == "low" and reading.value < rule["threshold"]:
+            alert = rule
+            break
+        elif condition == "detected" and reading.value >= rule["threshold"]:
+            alert = rule
+            break
+    else:
+        return None
+    
+    # Create maintenance alert
+    maintenance_due = datetime.now(timezone.utc) + timedelta(days=1)
+    if alert["priority"] == AlertPriority.CRITICAL:
+        maintenance_due = datetime.now(timezone.utc) + timedelta(hours=2)
+    
+    return MaintenanceAlert(
+        property_id=reading.property_id,
+        sensor_type=reading.sensor_type,
+        alert_type=alert["alert"],
+        priority=alert["priority"],
+        message=f"{alert['alert']} in {reading.sensor_location}: {reading.value} {reading.unit}",
+        recommended_action=alert["action"],
+        maintenance_due_date=maintenance_due,
+        estimated_cost=random.uniform(200, 1500) if alert["priority"] != AlertPriority.CRITICAL else random.uniform(500, 3000)
+    )
+
+def calculate_property_health_score(property_id: str) -> PropertyHealthStatus:
+    """Calculate overall property health score based on recent sensor data and alerts"""
+    
+    # Get recent sensor readings (last 24 hours)
+    recent_cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+    recent_readings = [r for r in SENSOR_READINGS if r["property_id"] == property_id 
+                      and datetime.fromisoformat(r["timestamp"].replace("Z", "+00:00")) > recent_cutoff]
+    
+    # Get active alerts
+    active_alerts = [a for a in MAINTENANCE_ALERTS if a["property_id"] == property_id 
+                    and a["status"] == AlertStatus.ACTIVE]
+    
+    # Calculate health score
+    base_score = 95.0
+    
+    # Deduct points for abnormal readings
+    abnormal_readings = [r for r in recent_readings if not r["is_normal"]]
+    base_score -= len(abnormal_readings) * 5
+    
+    # Deduct points for active alerts
+    for alert in active_alerts:
+        if alert["priority"] == AlertPriority.CRITICAL:
+            base_score -= 25
+        elif alert["priority"] == AlertPriority.HIGH:
+            base_score -= 15
+        elif alert["priority"] == AlertPriority.MEDIUM:
+            base_score -= 10
+        else:
+            base_score -= 5
+    
+    health_score = max(0, min(100, base_score))
+    
+    # Calculate system status
+    system_status = {
+        "HVAC": "normal",
+        "Water": "normal", 
+        "Security": "normal",
+        "Air Quality": "normal",
+        "Energy": "normal"
+    }
+    
+    # Update system status based on alerts
+    for alert in active_alerts:
+        if alert["sensor_type"] in [SensorType.HVAC_TEMPERATURE, SensorType.HVAC_RUNTIME]:
+            system_status["HVAC"] = "alert" if alert["priority"] in [AlertPriority.HIGH, AlertPriority.CRITICAL] else "warning"
+        elif alert["sensor_type"] in [SensorType.WATER_LEAK, SensorType.WATER_PRESSURE]:
+            system_status["Water"] = "alert" if alert["priority"] in [AlertPriority.HIGH, AlertPriority.CRITICAL] else "warning"
+        elif alert["sensor_type"] == SensorType.AIR_QUALITY:
+            system_status["Air Quality"] = "alert" if alert["priority"] in [AlertPriority.HIGH, AlertPriority.CRITICAL] else "warning"
+        elif alert["sensor_type"] == SensorType.ENERGY_USAGE:
+            system_status["Energy"] = "alert" if alert["priority"] in [AlertPriority.HIGH, AlertPriority.CRITICAL] else "warning"
+    
+    # Calculate energy efficiency (mock calculation)
+    energy_readings = [r for r in recent_readings if r["sensor_type"] == SensorType.ENERGY_USAGE]
+    avg_energy = sum(r["value"] for r in energy_readings) / max(len(energy_readings), 1)
+    energy_efficiency = max(0, min(100, 100 - (avg_energy - 25) * 2))  # Baseline 25 kWh
+    
+    # Predict future issues
+    predicted_issues = []
+    if len([r for r in recent_readings if r["sensor_type"] == SensorType.HVAC_RUNTIME and r["value"] > 80]) > 5:
+        predicted_issues.append("HVAC filter replacement due within 2 weeks")
+    if len([r for r in recent_readings if r["sensor_type"] == SensorType.HUMIDITY and r["value"] > 65]) > 3:
+        predicted_issues.append("Potential ventilation system maintenance needed")
+    
+    return PropertyHealthStatus(
+        property_id=property_id,
+        overall_health_score=health_score,
+        last_updated=datetime.now(timezone.utc),
+        system_status=system_status,
+        active_alerts_count=len(active_alerts),
+        maintenance_items_due=len([a for a in active_alerts if a["maintenance_due_date"] and 
+                                  datetime.fromisoformat(a["maintenance_due_date"].replace("Z", "+00:00")) <= datetime.now(timezone.utc) + timedelta(days=7)]),
+        energy_efficiency_score=energy_efficiency,
+        predicted_issues=predicted_issues
+    )
 
 class SmartStayOptimizer:
     def __init__(self, property_data: Dict):
@@ -712,7 +983,7 @@ class SmartStayOptimizer:
 # API Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Elite Vacation Homes API - Multiple Properties Platform with Swap System"}
+    return {"message": "Elite Vacation Homes API - Full Platform with IoT Predictive Maintenance"}
 
 # Property Management Routes (same as before)
 @api_router.get("/properties", response_model=List[Property])
@@ -847,9 +1118,6 @@ async def offer_days_for_swap(property_id: str, owner_id: str, swap_data: SwapOf
     owner = next((o for o in prop["owners"] if o["id"] == owner_id), None)
     if not owner:
         raise HTTPException(status_code=404, detail="Owner not found")
-    
-    # Validate dates belong to owner (in real implementation, check current schedule)
-    # For now, assume validation passes
     
     # Create swap offer
     swap_offer = SwapOffer(
@@ -1052,6 +1320,149 @@ def apply_swaps_to_schedule(schedule: OptimizedSchedule) -> OptimizedSchedule:
     
     return schedule
 
+# IoT and Maintenance Routes
+@api_router.post("/properties/{property_id}/sensors/readings", response_model=SensorReading)
+async def create_sensor_reading(property_id: str, reading_data: SensorReadingCreate):
+    """Record new sensor reading"""
+    
+    # Validate property exists
+    prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == property_id), None)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    # Create sensor reading
+    reading = SensorReading(**reading_data.dict())
+    SENSOR_READINGS.append(reading.dict())
+    
+    # Analyze reading for potential alerts
+    alert = analyze_sensor_reading(reading)
+    if alert:
+        MAINTENANCE_ALERTS.append(alert.dict())
+    
+    return reading
+
+@api_router.get("/properties/{property_id}/sensors/readings")
+async def get_sensor_readings(property_id: str, hours: int = 24, sensor_type: Optional[SensorType] = None):
+    """Get recent sensor readings for a property"""
+    
+    # Get readings from last N hours
+    cutoff_time = datetime.now(timezone.utc) - timedelta(hours=hours)
+    
+    readings = []
+    for reading in SENSOR_READINGS:
+        if reading["property_id"] == property_id:
+            reading_time = datetime.fromisoformat(reading["timestamp"].replace("Z", "+00:00"))
+            if reading_time >= cutoff_time:
+                if sensor_type is None or reading["sensor_type"] == sensor_type:
+                    readings.append(reading)
+    
+    return readings
+
+@api_router.post("/properties/{property_id}/sensors/generate-mock-data")
+async def generate_mock_sensor_data(property_id: str):
+    """Generate mock sensor data for demonstration"""
+    
+    # Validate property exists
+    prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == property_id), None)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    # Define sensor locations based on property type
+    locations = {
+        PropertyType.OCEANFRONT_VILLA: ["Living Room", "Master Bedroom", "Kitchen", "Pool Area", "Wine Cellar"],
+        PropertyType.MOUNTAIN_CABIN: ["Great Room", "Master Bedroom", "Kitchen", "Hot Tub Area", "Garage"],
+        PropertyType.CITY_PENTHOUSE: ["Living Room", "Master Bedroom", "Kitchen", "Terrace", "Office"]
+    }
+    
+    property_type = PropertyType(prop["property_type"])
+    sensor_locations = locations.get(property_type, ["Living Room", "Bedroom", "Kitchen"])
+    
+    # Generate readings for different sensor types
+    sensor_types = [
+        SensorType.HVAC_TEMPERATURE,
+        SensorType.HVAC_RUNTIME,
+        SensorType.HUMIDITY,
+        SensorType.WATER_PRESSURE,
+        SensorType.AIR_QUALITY,
+        SensorType.ENERGY_USAGE
+    ]
+    
+    generated_readings = []
+    generated_alerts = []
+    
+    for sensor_type in sensor_types:
+        for location in sensor_locations[:3]:  # 3 locations per sensor type
+            reading = generate_mock_sensor_reading(property_id, sensor_type, location)
+            SENSOR_READINGS.append(reading.dict())
+            generated_readings.append(reading)
+            
+            # Check for alerts
+            alert = analyze_sensor_reading(reading)
+            if alert:
+                MAINTENANCE_ALERTS.append(alert.dict())
+                generated_alerts.append(alert)
+    
+    return {
+        "message": f"Generated {len(generated_readings)} sensor readings",
+        "readings_count": len(generated_readings),
+        "alerts_generated": len(generated_alerts),
+        "sample_readings": generated_readings[:5]  # Show first 5 for demo
+    }
+
+@api_router.get("/properties/{property_id}/maintenance/alerts", response_model=List[MaintenanceAlert])
+async def get_maintenance_alerts(property_id: str, status: Optional[AlertStatus] = None):
+    """Get maintenance alerts for a property"""
+    
+    alerts = []
+    for alert in MAINTENANCE_ALERTS:
+        if alert["property_id"] == property_id:
+            if status is None or alert["status"] == status:
+                alerts.append(alert)
+    
+    # Sort by priority and creation time
+    priority_order = {AlertPriority.CRITICAL: 0, AlertPriority.HIGH: 1, AlertPriority.MEDIUM: 2, AlertPriority.LOW: 3}
+    alerts.sort(key=lambda x: (priority_order.get(x["priority"], 4), x["created_at"]), reverse=True)
+    
+    return [MaintenanceAlert(**alert) for alert in alerts]
+
+@api_router.put("/maintenance/alerts/{alert_id}/acknowledge")
+async def acknowledge_alert(alert_id: str):
+    """Acknowledge a maintenance alert"""
+    
+    alert_index = next((i for i, a in enumerate(MAINTENANCE_ALERTS) if a["id"] == alert_id), None)
+    if alert_index is None:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    
+    MAINTENANCE_ALERTS[alert_index]["status"] = AlertStatus.ACKNOWLEDGED
+    MAINTENANCE_ALERTS[alert_index]["acknowledged_at"] = datetime.now(timezone.utc)
+    
+    return {"message": "Alert acknowledged successfully"}
+
+@api_router.put("/maintenance/alerts/{alert_id}/resolve")
+async def resolve_alert(alert_id: str):
+    """Mark a maintenance alert as resolved"""
+    
+    alert_index = next((i for i, a in enumerate(MAINTENANCE_ALERTS) if a["id"] == alert_id), None)
+    if alert_index is None:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    
+    MAINTENANCE_ALERTS[alert_index]["status"] = AlertStatus.RESOLVED
+    MAINTENANCE_ALERTS[alert_index]["resolved_at"] = datetime.now(timezone.utc)
+    
+    return {"message": "Alert resolved successfully"}
+
+@api_router.get("/properties/{property_id}/health", response_model=PropertyHealthStatus)
+async def get_property_health(property_id: str):
+    """Get overall property health status"""
+    
+    # Validate property exists
+    prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == property_id), None)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    health_status = calculate_property_health_score(property_id)
+    return health_status
+
 # Platform Stats Route
 @api_router.get("/stats")
 async def get_platform_stats():
@@ -1068,13 +1479,23 @@ async def get_platform_stats():
     active_offers = len([o for o in SWAP_OFFERS if o["status"] == SwapStatus.PENDING])
     completed_swaps = len([r for r in SWAP_REQUESTS if r["status"] == SwapStatus.APPROVED])
     
+    # Calculate IoT stats
+    total_sensors = len(set((r["property_id"], r["sensor_type"], r["sensor_location"]) for r in SENSOR_READINGS))
+    active_alerts = len([a for a in MAINTENANCE_ALERTS if a["status"] == AlertStatus.ACTIVE])
+    critical_alerts = len([a for a in MAINTENANCE_ALERTS if a["status"] == AlertStatus.ACTIVE and a["priority"] == AlertPriority.CRITICAL])
+    
     return {
         "total_properties": total_properties,
         "total_owners": total_owners,
         "property_types": property_types,
         "active_schedules": total_properties,
         "active_swap_offers": active_offers,
-        "completed_swaps": completed_swaps
+        "completed_swaps": completed_swaps,
+        "total_sensors": total_sensors,
+        "active_maintenance_alerts": active_alerts,
+        "critical_alerts": critical_alerts,
+        "sensor_readings_24h": len([r for r in SENSOR_READINGS 
+                                   if datetime.fromisoformat(r["timestamp"].replace("Z", "+00:00")) > datetime.now(timezone.utc) - timedelta(hours=24)])
     }
 
 # Include the router in the main app
