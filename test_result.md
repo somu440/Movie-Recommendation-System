@@ -171,3 +171,5 @@
 ## agent_communication:
     - agent: "main"
     - message: "Indian market adaptation completed successfully. Backend and frontend both displaying Indian properties (Goa, Himachal Pradesh, Kerala) with proper INR currency formatting. Ready for comprehensive testing to verify IoT dashboard and overall platform functionality."
+    - agent: "testing"
+    - message: "Comprehensive backend testing completed with 100% success rate (10/10 tests passed). All major systems verified: ✅ 3 Indian properties with authentic names and locations ✅ INR currency calculations (Crores/Lakhs) working correctly ✅ SmartStay scheduling with Indian seasonal preferences ✅ IoT dashboard system fully functional with health monitoring ✅ Investment portfolio calculations in INR ✅ Market intelligence for Indian locations ✅ Property swap management system ✅ Smart pricing engine with INR valuations. IoT system generating sensor data with Indian standards (°C, bar pressure, AQI). All endpoints responding correctly with proper Indian market data."
