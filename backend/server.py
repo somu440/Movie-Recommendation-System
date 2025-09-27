@@ -113,6 +113,27 @@ class InvestmentRisk(str, Enum):
     MEDIUM = "medium"
     HIGH = "high"
 
+# Payment Models
+class PaymentStatus(str, Enum):
+    CREATED = "created"
+    ATTEMPTED = "attempted"
+    PAID = "paid"
+    FAILED = "failed"
+    PARTIALLY_PAID = "partially_paid"
+    REFUNDED = "refunded"
+
+class PaymentMethod(str, Enum):
+    UPI = "upi"
+    CARD = "card"
+    NETBANKING = "netbanking"
+    WALLET = "wallet"
+
+class TransactionType(str, Enum):
+    PROPERTY_PURCHASE = "property_purchase"
+    MAINTENANCE_FEE = "maintenance_fee"
+    BOOKING_DEPOSIT = "booking_deposit"
+    REFUND = "refund"
+
 class MarketData(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     location: str
