@@ -333,12 +333,19 @@ const InvestmentDashboard = ({ property, currentPropertyId }) => {
   };
 
   const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
+    // Format in Indian Rupees (INR)
+    if (amount >= 10000000) { // 1 Cr and above
+      return `₹${(amount / 10000000).toFixed(1)} Cr`;
+    } else if (amount >= 100000) { // 1 Lakh and above
+      return `₹${(amount / 100000).toFixed(1)} L`;
+    } else {
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      }).format(amount);
+    }
   };
 
   const formatPercentage = (value) => {
