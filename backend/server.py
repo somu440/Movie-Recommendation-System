@@ -825,8 +825,10 @@ def calculate_property_health_score(property_id: str) -> PropertyHealthStatus:
         last_updated=datetime.now(timezone.utc),
         system_status=system_status,
         active_alerts_count=len(active_alerts),
-        maintenance_items_due=len([a for a in active_alerts if a["maintenance_due_date"] and 
-                                  datetime.fromisoformat(a["maintenance_due_date"].replace("Z", "+00:00")) <= datetime.now(timezone.utc) + timedelta(days=7)]),
+        maintenance_items_due=len([a for a in active_alerts if a.get("maintenance_due_date") and 
+                                  isinstance(a["maintenance_due_date"], (str, datetime)) and
+                                  (datetime.fromisoformat(a["maintenance_due_date"].replace("Z", "+00:00")) if isinstance(a["maintenance_due_date"], str) 
+                                   else a["maintenance_due_date"]) <= datetime.now(timezone.utc) + timedelta(days=7)]),
         energy_efficiency_score=energy_efficiency,
         predicted_issues=predicted_issues
     )
