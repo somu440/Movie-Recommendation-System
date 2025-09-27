@@ -318,8 +318,8 @@
 
 ## test_plan:
   current_focus:
-    - "Frontend UI Testing with Indian Market Data" - COMPLETED
-    - "User Experience Validation with INR Currency" - COMPLETED
+    - "Razorpay Payment Integration Testing"
+    - "UPI/Cards/Net Banking Validation" 
   stuck_tasks: []
   test_all: true
   test_priority: "high_first"
