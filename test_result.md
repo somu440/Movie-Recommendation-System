@@ -116,6 +116,9 @@
         - working: true
         - agent: "main"
         - comment: "Backend already updated with 3 Indian luxury properties (Azure Villa Goa, Himalayan Heights Retreat, Kerala Backwater Bliss) with INR pricing and Indian owner names"
+        - working: true
+        - agent: "testing"
+        - comment: "✅ VERIFIED: All 3 Indian properties successfully loaded via GET /api/properties with authentic Indian names (Azure Villa Goa, Himalayan Heights Retreat, Kerala Backwater Bliss) and correct locations (Goa, Himachal Pradesh, Kerala). Indian owner names confirmed (Priya Sharma, Rahul Mehta, Anjali Patel, etc.)"
 
   - task: "INR Currency API Endpoints"
     implemented: true
