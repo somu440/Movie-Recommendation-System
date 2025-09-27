@@ -703,7 +703,7 @@ const PropertyDashboard = ({ properties, selectedPropertyId, onBack, onPropertyS
               ))}
             </div>
           </TabsContent>
-        </tabs>
+        </Tabs>
       </div>
     </div>
   );
