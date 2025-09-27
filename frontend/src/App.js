@@ -1481,7 +1481,7 @@ const PropertyDashboard = ({ properties, selectedPropertyId, onBack, onPropertyS
 
       <div className="container mx-auto px-6 py-8">
         <Tabs defaultValue="schedule" className="space-y-8">
-          <TabsList className="grid w-full grid-cols-6 bg-white/80 backdrop-blur-md">
+          <TabsList className="grid w-full grid-cols-7 bg-white/80 backdrop-blur-md">
             <TabsTrigger value="schedule" className="data-[state=active]:bg-amber-100" data-testid="schedule-tab">
               <CalendarDays className="w-4 h-4 mr-2" />
               Schedule
@@ -1497,6 +1497,10 @@ const PropertyDashboard = ({ properties, selectedPropertyId, onBack, onPropertyS
             <TabsTrigger value="investment" className="data-[state=active]:bg-amber-100" data-testid="investment-tab">
               <DollarSign className="w-4 h-4 mr-2" />
               Investment
+            </TabsTrigger>
+            <TabsTrigger value="payments" className="data-[state=active]:bg-amber-100" data-testid="payments-tab">
+              <CreditCard className="w-4 h-4 mr-2" />
+              Payments
             </TabsTrigger>
             <TabsTrigger value="analytics" className="data-[state=active]:bg-amber-100" data-testid="analytics-tab">
               <BarChart3 className="w-4 h-4 mr-2" />
