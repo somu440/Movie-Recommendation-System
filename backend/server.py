@@ -48,9 +48,9 @@ class OwnershipShare(str, Enum):
 
 class PropertyType(str, Enum):
     OCEANFRONT_VILLA = "oceanfront_villa"
-    MOUNTAIN_CABIN = "mountain_cabin"
-    CITY_PENTHOUSE = "city_penthouse"
-    BEACHFRONT_HOUSE = "beachfront_house"
+    MOUNTAIN_RETREAT = "mountain_retreat"
+    BACKWATER_RESORT = "backwater_resort"
+    HILL_STATION_COTTAGE = "hill_station_cottage"
 
 class SwapStatus(str, Enum):
     PENDING = "pending"
@@ -109,8 +109,8 @@ class MarketData(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     location: str
     property_type: PropertyType
-    avg_property_value: float
-    avg_rental_rate_daily: float
+    avg_property_value: float  # In INR
+    avg_rental_rate_daily: float  # In INR
     market_trend: MarketTrend
     appreciation_rate_annual: float  # percentage
     tourism_index: float  # 0-100
@@ -121,9 +121,9 @@ class ShareValuation(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     property_id: str
     ownership_share: OwnershipShare
-    current_market_value: float
-    recommended_price: float
-    price_per_day: float
+    current_market_value: float  # In INR
+    recommended_price: float  # In INR
+    price_per_day: float  # In INR
     annual_roi_estimate: float  # percentage
     investment_risk: InvestmentRisk
     market_factors: Dict[str, float]
@@ -133,14 +133,14 @@ class InvestmentPerformance(BaseModel):
     property_id: str
     owner_id: str
     ownership_share: OwnershipShare
-    initial_investment: float
-    current_value: float
-    total_return: float
+    initial_investment: float  # In INR
+    current_value: float  # In INR
+    total_return: float  # In INR
     annual_roi: float
     days_used_ytd: int
-    cost_per_day_actual: float
+    cost_per_day_actual: float  # In INR
     market_appreciation: float
-    rental_income_potential: float
+    rental_income_potential: float  # In INR
 
 class PricingRequest(BaseModel):
     property_id: str
@@ -153,7 +153,7 @@ class SensorReading(BaseModel):
     sensor_type: SensorType
     sensor_location: str  # e.g., "Living Room", "Master Bedroom", "Pool Area"
     value: float
-    unit: str  # e.g., "°F", "%", "psi", "ppm"
+    unit: str  # e.g., "°C", "%", "bar", "ppm"
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     is_normal: bool = True
     
@@ -168,7 +168,7 @@ class MaintenanceAlert(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     property_id: str
     sensor_type: Optional[SensorType] = None
-    alert_type: str  # e.g., "HVAC Filter Replacement", "Water Leak Detected"
+    alert_type: str  # e.g., "AC Filter Replacement", "Water Leak Detected"
     priority: AlertPriority
     status: AlertStatus = AlertStatus.ACTIVE
     message: str
@@ -177,7 +177,7 @@ class MaintenanceAlert(BaseModel):
     acknowledged_at: Optional[datetime] = None
     resolved_at: Optional[datetime] = None
     maintenance_due_date: Optional[datetime] = None
-    estimated_cost: Optional[float] = None
+    estimated_cost: Optional[float] = None  # In INR
     
 class PropertyHealthStatus(BaseModel):
     property_id: str
@@ -297,170 +297,170 @@ class AvailableDay(BaseModel):
     offer_id: str
     reason: Optional[str] = None
 
-# Initialize sample properties data with investment info
+# Initialize sample properties data with Indian locations and INR pricing
 SAMPLE_PROPERTIES = [
     {
-        "id": "prop_villa_serenity",
-        "name": "Villa Serenity",
-        "location": "Malibu, California",
-        "description": "Stunning oceanfront villa with infinity pool and private beach access. Experience luxury living with panoramic ocean views and world-class amenities.",
+        "id": "prop_azure_villa",
+        "name": "Azure Villa Goa",
+        "location": "Candolim Beach, North Goa",
+        "description": "Luxury oceanfront villa with private beach access, infinity pool, and panoramic Arabian Sea views. Perfect blend of Portuguese architecture and modern amenities.",
         "property_type": "oceanfront_villa",
         "image_url": "https://images.unsplash.com/photo-1512917774080-9991f1c4c750",
-        "amenities": ["Infinity Pool", "Private Beach", "Ocean Views", "Wine Cellar", "Home Theater", "Chef's Kitchen"],
+        "amenities": ["Private Beach Access", "Infinity Pool", "Sea Views", "Portuguese Architecture", "Home Theater", "Chef's Kitchen"],
         "max_occupancy": 12,
-        "market_value": 8500000,  # $8.5M total property value
+        "market_value": 120000000,  # ₹12 Cr total property value
         "owners": [
             {
-                "id": "owner_sarah",
-                "name": "Sarah Chen",
-                "email": "sarah.chen@email.com",
+                "id": "owner_priya",
+                "name": "Priya Sharma",
+                "email": "priya.sharma@email.com",
                 "ownership_share": "1/8",
-                "initial_investment": 1200000,  # $1.2M for 1/8 share
+                "initial_investment": 18000000,  # ₹1.8 Cr for 1/8 share
                 "purchase_date": "2023-01-15",
                 "season_preferences": {
                     "spring": "prefer",
-                    "summer": "must_have",
-                    "fall": "neutral",
-                    "winter": "avoid"
+                    "summer": "avoid",  # Hot in Goa
+                    "fall": "must_have",  # Post-monsoon
+                    "winter": "must_have"  # Peak season
                 },
                 "holiday_preferences": {
-                    "Memorial Day": "must_have",
-                    "July 4th": "prefer",
-                    "Labor Day": "prefer",
-                    "Thanksgiving": "avoid",
-                    "Christmas": "neutral"
+                    "Diwali": "must_have",
+                    "Christmas": "prefer",
+                    "New Year": "prefer",
+                    "Holi": "neutral",
+                    "Dussehra": "prefer"
                 },
-                "special_dates": ["2024-07-15", "2024-08-20"]
+                "special_dates": ["2024-11-15", "2024-12-20"]
             },
             {
-                "id": "owner_michael", 
-                "name": "Michael Rodriguez",
-                "email": "michael.rodriguez@email.com",
+                "id": "owner_rahul", 
+                "name": "Rahul Mehta",
+                "email": "rahul.mehta@email.com",
                 "ownership_share": "1/8",
-                "initial_investment": 1150000,
+                "initial_investment": 17500000,  # ₹1.75 Cr
                 "purchase_date": "2023-03-20",
                 "season_preferences": {
                     "spring": "prefer",
-                    "summer": "prefer", 
-                    "fall": "must_have",
-                    "winter": "neutral"
+                    "summer": "avoid", 
+                    "fall": "prefer",
+                    "winter": "must_have"
                 },
                 "holiday_preferences": {
-                    "Memorial Day": "prefer",
-                    "July 4th": "neutral",
-                    "Labor Day": "must_have",
-                    "Thanksgiving": "must_have",
-                    "Christmas": "prefer"
+                    "Diwali": "prefer",
+                    "Christmas": "must_have",
+                    "New Year": "must_have",
+                    "Holi": "prefer",
+                    "Dussehra": "neutral"
                 },
-                "special_dates": ["2024-09-10", "2024-11-25"]
+                "special_dates": ["2024-12-25", "2024-01-01"]
             },
             {
-                "id": "owner_jennifer",
-                "name": "Jennifer Walsh",
-                "email": "jennifer.walsh@email.com",
+                "id": "owner_anjali",
+                "name": "Anjali Patel",
+                "email": "anjali.patel@email.com",
                 "ownership_share": "1/4",
-                "initial_investment": 2250000,
+                "initial_investment": 32000000,  # ₹3.2 Cr
                 "purchase_date": "2022-11-10",
                 "season_preferences": {
                     "spring": "must_have",
-                    "summer": "prefer",
+                    "summer": "avoid",
                     "fall": "prefer",
-                    "winter": "avoid"
+                    "winter": "prefer"
                 },
                 "holiday_preferences": {
-                    "Memorial Day": "prefer",
-                    "July 4th": "must_have",
-                    "Labor Day": "neutral",
-                    "Thanksgiving": "avoid",
-                    "Christmas": "avoid"
+                    "Diwali": "must_have",
+                    "Christmas": "prefer",
+                    "New Year": "neutral",
+                    "Holi": "must_have",
+                    "Dussehra": "prefer"
                 },
-                "special_dates": ["2024-03-15", "2024-06-01"]
+                "special_dates": ["2024-03-15", "2024-10-25"]
             },
             {
-                "id": "owner_david",
-                "name": "David Kim",
-                "email": "david.kim@email.com",
+                "id": "owner_vikram",
+                "name": "Vikram Singh",
+                "email": "vikram.singh@email.com",
                 "ownership_share": "1/4",
-                "initial_investment": 2200000,
+                "initial_investment": 31000000,  # ₹3.1 Cr
                 "purchase_date": "2023-02-28",
                 "season_preferences": {
                     "spring": "neutral",
-                    "summer": "prefer",
+                    "summer": "avoid",
                     "fall": "prefer", 
                     "winter": "must_have"
                 },
                 "holiday_preferences": {
-                    "Memorial Day": "neutral",
-                    "July 4th": "neutral",
-                    "Labor Day": "prefer",
-                    "Thanksgiving": "prefer",
-                    "Christmas": "must_have"
+                    "Diwali": "prefer",
+                    "Christmas": "neutral",
+                    "New Year": "prefer",
+                    "Holi": "prefer",
+                    "Dussehra": "must_have"
                 },
-                "special_dates": ["2024-12-20", "2024-01-05"]
+                "special_dates": ["2024-12-31", "2024-01-15"]
             },
             {
-                "id": "owner_lisa",
-                "name": "Lisa Thompson",
-                "email": "lisa.thompson@email.com",
+                "id": "owner_kavya",
+                "name": "Kavya Reddy",
+                "email": "kavya.reddy@email.com",
                 "ownership_share": "1/4",
-                "initial_investment": 2100000,
+                "initial_investment": 30000000,  # ₹3 Cr
                 "purchase_date": "2023-05-15",
                 "season_preferences": {
                     "spring": "prefer",
-                    "summer": "must_have",
-                    "fall": "neutral",
+                    "summer": "avoid",
+                    "fall": "must_have",
                     "winter": "prefer"
                 },
                 "holiday_preferences": {
-                    "Memorial Day": "must_have",
-                    "July 4th": "prefer",
-                    "Labor Day": "neutral",
-                    "Thanksgiving": "prefer",
-                    "Christmas": "must_have"
+                    "Diwali": "must_have",
+                    "Christmas": "prefer",
+                    "New Year": "prefer",
+                    "Holi": "prefer",
+                    "Dussehra": "must_have"
                 },
-                "special_dates": ["2024-05-25", "2024-07-20"]
+                "special_dates": ["2024-11-01", "2024-12-15"]
             }
         ]
     },
     {
-        "id": "prop_alpine_retreat",
-        "name": "Alpine Retreat",
-        "location": "Aspen, Colorado",
-        "description": "Luxury mountain cabin with ski-in/ski-out access and breathtaking alpine views. Perfect for winter sports enthusiasts and summer mountain adventures.",
-        "property_type": "mountain_cabin",
+        "id": "prop_himalayas_retreat",
+        "name": "Himalayan Heights Retreat",
+        "location": "Manali, Himachal Pradesh",
+        "description": "Luxury mountain resort with panoramic Himalayan views, ski access, and authentic Himachali architecture. Perfect for adventure enthusiasts and nature lovers.",
+        "property_type": "mountain_retreat",
         "image_url": "https://images.unsplash.com/photo-1601565005354-4f3a983ea0c1",
-        "amenities": ["Ski-in/Ski-out", "Hot Tub", "Fireplace", "Mountain Views", "Game Room", "Heated Garage"],
+        "amenities": ["Himalayan Views", "Ski Access", "Hot Tub", "Fireplace", "Adventure Sports", "Local Cuisine"],
         "max_occupancy": 10,
-        "market_value": 6200000,
+        "market_value": 80000000,  # ₹8 Cr
         "owners": [
             {
-                "id": "owner_james",
-                "name": "James Wilson",
-                "email": "james.wilson@email.com",
+                "id": "owner_arjun",
+                "name": "Arjun Khanna",
+                "email": "arjun.khanna@email.com",
                 "ownership_share": "1/4",
-                "initial_investment": 1450000,
+                "initial_investment": 19000000,  # ₹1.9 Cr
                 "purchase_date": "2023-01-10",
                 "season_preferences": {
-                    "spring": "neutral",
-                    "summer": "prefer",
+                    "spring": "prefer",
+                    "summer": "must_have",  # Best weather
                     "fall": "prefer",
-                    "winter": "must_have"
+                    "winter": "must_have"  # Snow season
                 },
                 "holiday_preferences": {
-                    "Memorial Day": "prefer",
-                    "July 4th": "prefer",
-                    "Labor Day": "neutral",
-                    "Thanksgiving": "must_have",
-                    "Christmas": "must_have"
+                    "Diwali": "prefer",
+                    "Christmas": "must_have",
+                    "New Year": "must_have",
+                    "Holi": "prefer",
+                    "Dussehra": "neutral"
                 },
                 "special_dates": ["2024-12-26", "2024-01-02"]
             },
             {
-                "id": "owner_emma",
-                "name": "Emma Davis",
-                "email": "emma.davis@email.com",
+                "id": "owner_shreya",
+                "name": "Shreya Agarwal",
+                "email": "shreya.agarwal@email.com",
                 "ownership_share": "1/4",
-                "initial_investment": 1500000,
+                "initial_investment": 20500000,  # ₹2.05 Cr
                 "purchase_date": "2023-06-20",
                 "season_preferences": {
                     "spring": "prefer",
@@ -469,42 +469,42 @@ SAMPLE_PROPERTIES = [
                     "winter": "neutral"
                 },
                 "holiday_preferences": {
-                    "Memorial Day": "must_have",
-                    "July 4th": "must_have",
-                    "Labor Day": "prefer",
-                    "Thanksgiving": "neutral",
-                    "Christmas": "prefer"
+                    "Diwali": "must_have",
+                    "Christmas": "prefer",
+                    "New Year": "prefer",
+                    "Holi": "must_have",
+                    "Dussehra": "prefer"
                 },
-                "special_dates": ["2024-07-04", "2024-08-15"]
+                "special_dates": ["2024-07-15", "2024-08-15"]
             },
             {
-                "id": "owner_robert",
-                "name": "Robert Martinez",
-                "email": "robert.martinez@email.com",
+                "id": "owner_karan",
+                "name": "Karan Malhotra",
+                "email": "karan.malhotra@email.com",
                 "ownership_share": "1/4",
-                "initial_investment": 1480000,
+                "initial_investment": 19800000,  # ₹1.98 Cr
                 "purchase_date": "2023-04-05",
                 "season_preferences": {
                     "spring": "must_have",
                     "summer": "prefer",
                     "fall": "must_have",
-                    "winter": "avoid"
+                    "winter": "avoid"  # Too cold
                 },
                 "holiday_preferences": {
-                    "Memorial Day": "neutral",
-                    "July 4th": "neutral",
-                    "Labor Day": "must_have",
-                    "Thanksgiving": "prefer",
-                    "Christmas": "avoid"
+                    "Diwali": "neutral",
+                    "Christmas": "neutral",
+                    "New Year": "neutral",
+                    "Holi": "must_have",
+                    "Dussehra": "prefer"
                 },
-                "special_dates": ["2024-09-15", "2024-10-01"]
+                "special_dates": ["2024-03-10", "2024-10-01"]
             },
             {
-                "id": "owner_sophia",
-                "name": "Sophia Lee",
-                "email": "sophia.lee@email.com",
+                "id": "owner_meera",
+                "name": "Meera Joshi",
+                "email": "meera.joshi@email.com",
                 "ownership_share": "1/4",
-                "initial_investment": 1520000,
+                "initial_investment": 20200000,  # ₹2.02 Cr
                 "purchase_date": "2023-08-12",
                 "season_preferences": {
                     "spring": "prefer",
@@ -513,131 +513,131 @@ SAMPLE_PROPERTIES = [
                     "winter": "must_have"
                 },
                 "holiday_preferences": {
-                    "Memorial Day": "avoid",
-                    "July 4th": "neutral",
-                    "Labor Day": "neutral",
-                    "Thanksgiving": "must_have",
-                    "Christmas": "must_have"
+                    "Diwali": "must_have",
+                    "Christmas": "must_have",
+                    "New Year": "prefer",
+                    "Holi": "prefer",
+                    "Dussehra": "must_have"
                 },
                 "special_dates": ["2024-11-28", "2024-12-15"]
             }
         ]
     },
     {
-        "id": "prop_skyline_penthouse",
-        "name": "Skyline Penthouse",
-        "location": "Manhattan, New York",
-        "description": "Ultra-luxury penthouse with 360-degree city views and premium amenities. Experience Manhattan living at its finest with world-class dining and entertainment nearby.",
-        "property_type": "city_penthouse",
+        "id": "prop_kerala_backwaters",
+        "name": "Kerala Backwater Bliss",
+        "location": "Kumarakom, Kerala",
+        "description": "Exquisite backwater resort with traditional Kerala architecture, private lagoon access, and Ayurvedic spa. Immerse in God's Own Country serenity.",
+        "property_type": "backwater_resort",
         "image_url": "https://images.unsplash.com/photo-1568115286680-d203e08a8be6",
-        "amenities": ["360° City Views", "Private Terrace", "Concierge", "Rooftop Access", "Wine Storage", "Smart Home"],
+        "amenities": ["Backwater Views", "Private Lagoon", "Ayurvedic Spa", "Traditional Architecture", "Boat Access", "Local Cuisine"],
         "max_occupancy": 8,
-        "market_value": 12800000,
+        "market_value": 95000000,  # ₹9.5 Cr
         "owners": [
             {
-                "id": "owner_alexander",
-                "name": "Alexander Thompson",
-                "email": "alexander.thompson@email.com",
+                "id": "owner_aditya",
+                "name": "Aditya Nair",
+                "email": "aditya.nair@email.com",
                 "ownership_share": "1/3",
-                "initial_investment": 4100000,
+                "initial_investment": 32500000,  # ₹3.25 Cr
                 "purchase_date": "2022-10-15",
                 "season_preferences": {
                     "spring": "must_have",
-                    "summer": "prefer",
-                    "fall": "must_have",
-                    "winter": "neutral"
+                    "summer": "avoid",  # Too humid
+                    "fall": "prefer",
+                    "winter": "must_have"  # Best weather
                 },
                 "holiday_preferences": {
-                    "Memorial Day": "prefer",
-                    "July 4th": "must_have",
-                    "Labor Day": "prefer",
-                    "Thanksgiving": "must_have",
-                    "Christmas": "prefer"
+                    "Diwali": "prefer",
+                    "Christmas": "must_have",
+                    "New Year": "prefer",
+                    "Holi": "prefer",
+                    "Onam": "must_have"
                 },
-                "special_dates": ["2024-04-20", "2024-11-01"]
+                "special_dates": ["2024-04-20", "2024-09-15"]
             },
             {
-                "id": "owner_olivia",
-                "name": "Olivia Anderson",
-                "email": "olivia.anderson@email.com",
+                "id": "owner_divya",
+                "name": "Divya Menon",
+                "email": "divya.menon@email.com",
                 "ownership_share": "1/3",
-                "initial_investment": 4200000,
+                "initial_investment": 33000000,  # ₹3.3 Cr
                 "purchase_date": "2023-01-22",
                 "season_preferences": {
                     "spring": "prefer",
-                    "summer": "neutral",
+                    "summer": "avoid",
                     "fall": "prefer",
                     "winter": "must_have"
                 },
                 "holiday_preferences": {
-                    "Memorial Day": "neutral",
-                    "July 4th": "avoid",
-                    "Labor Day": "neutral",
-                    "Thanksgiving": "prefer",
-                    "Christmas": "must_have"
+                    "Diwali": "neutral",
+                    "Christmas": "prefer",
+                    "New Year": "must_have",
+                    "Holi": "neutral",
+                    "Onam": "must_have"
                 },
                 "special_dates": ["2024-12-31", "2024-01-15"]
             },
             {
-                "id": "owner_william",
-                "name": "William Garcia",
-                "email": "william.garcia@email.com",
+                "id": "owner_sameer",
+                "name": "Sameer Pillai",
+                "email": "sameer.pillai@email.com",
                 "ownership_share": "1/3",
-                "initial_investment": 4050000,
+                "initial_investment": 31800000,  # ₹3.18 Cr
                 "purchase_date": "2023-03-08",
                 "season_preferences": {
                     "spring": "neutral",
-                    "summer": "must_have",
-                    "fall": "neutral",
+                    "summer": "avoid",
+                    "fall": "must_have",
                     "winter": "prefer"
                 },
                 "holiday_preferences": {
-                    "Memorial Day": "must_have",
-                    "July 4th": "prefer",
-                    "Labor Day": "must_have",
-                    "Thanksgiving": "neutral",
-                    "Christmas": "neutral"
+                    "Diwali": "prefer",
+                    "Christmas": "prefer",
+                    "New Year": "neutral",
+                    "Holi": "prefer",
+                    "Onam": "must_have"
                 },
-                "special_dates": ["2024-06-15", "2024-08-30"]
+                "special_dates": ["2024-06-15", "2024-09-01"]
             }
         ]
     }
 ]
 
-# Market data for pricing algorithm
+# Market data for Indian luxury vacation home markets
 MARKET_DATA = [
     {
-        "id": "market_malibu",
-        "location": "Malibu, California",
+        "id": "market_goa",
+        "location": "North Goa, India",
         "property_type": "oceanfront_villa",
-        "avg_property_value": 8500000,
-        "avg_rental_rate_daily": 2800,
+        "avg_property_value": 120000000,  # ₹12 Cr
+        "avg_rental_rate_daily": 45000,  # ₹45,000 per day
         "market_trend": "rising",
-        "appreciation_rate_annual": 8.5,
+        "appreciation_rate_annual": 12.5,  # Higher growth in India
         "tourism_index": 95,
         "demand_score": 92
     },
     {
-        "id": "market_aspen",
-        "location": "Aspen, Colorado", 
-        "property_type": "mountain_cabin",
-        "avg_property_value": 6200000,
-        "avg_rental_rate_daily": 2200,
+        "id": "market_himachal",
+        "location": "Manali, Himachal Pradesh", 
+        "property_type": "mountain_retreat",
+        "avg_property_value": 80000000,  # ₹8 Cr
+        "avg_rental_rate_daily": 35000,  # ₹35,000 per day
         "market_trend": "stable",
-        "appreciation_rate_annual": 6.2,
+        "appreciation_rate_annual": 10.2,
         "tourism_index": 88,
         "demand_score": 85
     },
     {
-        "id": "market_manhattan",
-        "location": "Manhattan, New York",
-        "property_type": "city_penthouse", 
-        "avg_property_value": 12800000,
-        "avg_rental_rate_daily": 3500,
+        "id": "market_kerala",
+        "location": "Kumarakom, Kerala",
+        "property_type": "backwater_resort", 
+        "avg_property_value": 95000000,  # ₹9.5 Cr
+        "avg_rental_rate_daily": 42000,  # ₹42,000 per day
         "market_trend": "rising",
-        "appreciation_rate_annual": 7.8,
-        "tourism_index": 98,
-        "demand_score": 96
+        "appreciation_rate_annual": 11.8,
+        "tourism_index": 90,
+        "demand_score": 88
     }
 ]
 
@@ -668,49 +668,50 @@ def get_share_fraction(share: OwnershipShare) -> float:
     return share_map.get(share, 0.125)
 
 def is_peak_season(date_obj: date, property_type: PropertyType) -> bool:
-    """Determine if a date is in peak season based on property type"""
+    """Determine if a date is in peak season based on property type and Indian seasons"""
     month = date_obj.month
     
-    # Different peak seasons based on property type
-    if property_type == PropertyType.MOUNTAIN_CABIN:
-        # Winter (ski season) and summer (hiking season)
-        if month in [12, 1, 2, 6, 7, 8]:
+    # Different peak seasons based on Indian property type
+    if property_type == PropertyType.MOUNTAIN_RETREAT:
+        # Summer (Apr-Jun) and winter (Dec-Feb) for hill stations
+        if month in [12, 1, 2, 4, 5, 6]:
             return True
-    elif property_type == PropertyType.OCEANFRONT_VILLA or property_type == PropertyType.BEACHFRONT_HOUSE:
-        # Summer months for beach properties
-        if month in [6, 7, 8]:
+    elif property_type == PropertyType.OCEANFRONT_VILLA:
+        # Winter months for Goa (Oct-Mar)
+        if month in [10, 11, 12, 1, 2, 3]:
             return True
-    elif property_type == PropertyType.CITY_PENTHOUSE:
-        # Spring and fall for city properties (good weather, fewer tourists)
-        if month in [4, 5, 9, 10]:
+    elif property_type in [PropertyType.BACKWATER_RESORT, PropertyType.HILL_STATION_COTTAGE]:
+        # Winter and spring for Kerala/hill stations (Nov-Mar)
+        if month in [11, 12, 1, 2, 3]:
             return True
     
-    # Spring break (March 15-31) is peak for all properties
-    if month == 3 and date_obj.day >= 15:
-        return True
-        
-    # Holiday periods are peak for all properties
-    holidays = get_holiday_dates(date_obj.year)
-    for holiday_date in holidays.values():
-        if isinstance(holiday_date, list):
-            for hd in holiday_date:
-                if abs((date_obj - hd).days) <= 3:  # 3 days around holiday
+    # Indian festival seasons are peak for all properties
+    indian_festivals = get_indian_festival_dates(date_obj.year)
+    for festival_date in indian_festivals.values():
+        if isinstance(festival_date, list):
+            for fd in festival_date:
+                if abs((date_obj - fd).days) <= 3:  # 3 days around festival
                     return True
         else:
-            if abs((date_obj - holiday_date).days) <= 3:
+            if abs((date_obj - festival_date).days) <= 3:
                 return True
     
     return False
 
-def get_holiday_dates(year: int) -> Dict[str, date]:
-    """Get major holiday dates for a given year"""
+def get_indian_festival_dates(year: int) -> Dict[str, date]:
+    """Get major Indian festival dates for a given year"""
     return {
-        "Memorial Day": date(year, 5, 25),  # Approximate
-        "July 4th": date(year, 7, 4),
-        "Labor Day": date(year, 9, 2),  # Approximate
-        "Thanksgiving": date(year, 11, 28),  # Approximate
-        "Christmas": date(year, 12, 25)
+        "Diwali": date(year, 11, 12),  # Approximate 
+        "Holi": date(year, 3, 14),
+        "Dussehra": date(year, 10, 24),  # Approximate
+        "Christmas": date(year, 12, 25),
+        "New Year": date(year, 1, 1),
+        "Onam": date(year, 9, 15)  # Kerala festival
     }
+
+def get_holiday_dates(year: int) -> Dict[str, date]:
+    """Get major holiday dates for a given year (keeping for compatibility)"""
+    return get_indian_festival_dates(year)
 
 def calculate_preference_score(owner: Dict, date_obj: date, holidays: Dict[str, date]) -> float:
     """Calculate preference score for owner on specific date"""
@@ -720,9 +721,9 @@ def calculate_preference_score(owner: Dict, date_obj: date, holidays: Dict[str, 
     month = date_obj.month
     if month in [3, 4, 5]:  # Spring
         season = "spring"
-    elif month in [6, 7, 8]:  # Summer
+    elif month in [6, 7, 8, 9]:  # Summer + Monsoon
         season = "summer" 
-    elif month in [9, 10, 11]:  # Fall
+    elif month in [10, 11]:  # Post-monsoon
         season = "fall"
     else:  # Winter
         season = "winter"
@@ -759,7 +760,7 @@ class SmartPricingEngine:
         self.market_data = {md["id"]: md for md in MARKET_DATA}
     
     def calculate_share_valuation(self, property_id: str, ownership_share: OwnershipShare) -> ShareValuation:
-        """Calculate current market valuation for a property share"""
+        """Calculate current market valuation for a property share in Indian market"""
         
         # Find property
         prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == property_id), None)
@@ -767,20 +768,19 @@ class SmartPricingEngine:
             raise ValueError("Property not found")
         
         # Get market data
-        market_key = f"market_{prop['location'].split(',')[0].lower()}"
         market_data = None
         for md_key, md in self.market_data.items():
-            if prop["location"] in md["location"] and md["property_type"] == prop["property_type"]:
+            if prop["location"].split(',')[0].lower() in md["location"].lower() and md["property_type"] == prop["property_type"]:
                 market_data = md
                 break
         
         if not market_data:
             # Use default market data
             market_data = {
-                "avg_property_value": prop.get("market_value", 5000000),
-                "avg_rental_rate_daily": 2000,
+                "avg_property_value": prop.get("market_value", 50000000),  # ₹5 Cr default
+                "avg_rental_rate_daily": 30000,  # ₹30k default
                 "market_trend": "stable",
-                "appreciation_rate_annual": 5.0,
+                "appreciation_rate_annual": 10.0,
                 "tourism_index": 75,
                 "demand_score": 80
             }
@@ -788,7 +788,7 @@ class SmartPricingEngine:
         share_fraction = get_share_fraction(ownership_share)
         base_value = prop.get("market_value", market_data["avg_property_value"])
         
-        # Calculate market factors
+        # Calculate market factors for Indian market
         market_factors = {
             "location_premium": self._calculate_location_premium(prop["location"], market_data),
             "property_type_multiplier": self._calculate_property_type_multiplier(prop["property_type"]),
@@ -805,8 +805,8 @@ class SmartPricingEngine:
         
         current_market_value = base_value * share_fraction * total_multiplier
         
-        # Calculate recommended pricing (add 15-25% markup for platform)
-        markup_factor = random.uniform(1.15, 1.25)
+        # Calculate recommended pricing (add 10-20% markup for platform)
+        markup_factor = random.uniform(1.10, 1.20)
         recommended_price = current_market_value * markup_factor
         
         # Calculate daily cost
@@ -834,43 +834,45 @@ class SmartPricingEngine:
         )
     
     def _calculate_location_premium(self, location: str, market_data: Dict) -> float:
-        """Calculate location-based premium multiplier"""
+        """Calculate location-based premium multiplier for Indian locations"""
         premium_locations = {
-            "Malibu": 1.3,
-            "Manhattan": 1.4,
-            "Aspen": 1.2,
-            "Hamptons": 1.25,
-            "Napa": 1.15
+            "Goa": 1.3,
+            "Kerala": 1.2,
+            "Manali": 1.25,
+            "Shimla": 1.2,
+            "Ooty": 1.15,
+            "Coorg": 1.18,
+            "Rishikesh": 1.1
         }
         
         for loc, premium in premium_locations.items():
-            if loc in location:
+            if loc.lower() in location.lower():
                 return premium
         
         return 1.0  # Base multiplier
     
     def _calculate_property_type_multiplier(self, property_type: PropertyType) -> float:
-        """Calculate property type multiplier"""
+        """Calculate property type multiplier for Indian properties"""
         multipliers = {
-            PropertyType.CITY_PENTHOUSE: 1.2,
-            PropertyType.OCEANFRONT_VILLA: 1.15,
-            PropertyType.MOUNTAIN_CABIN: 1.1,
-            PropertyType.BEACHFRONT_HOUSE: 1.12
+            PropertyType.BACKWATER_RESORT: 1.25,  # Unique Kerala experience
+            PropertyType.OCEANFRONT_VILLA: 1.2,   # Beach properties
+            PropertyType.MOUNTAIN_RETREAT: 1.15,  # Hill stations
+            PropertyType.HILL_STATION_COTTAGE: 1.1
         }
         return multipliers.get(property_type, 1.0)
     
     def _calculate_amenities_premium(self, amenities: List[str]) -> float:
-        """Calculate amenities-based premium"""
+        """Calculate amenities-based premium for Indian properties"""
         premium_amenities = {
-            "Private Beach": 0.15,
-            "Infinity Pool": 0.08,
-            "Wine Cellar": 0.05,
-            "Home Theater": 0.06,
-            "Ocean Views": 0.10,
-            "Ski-in/Ski-out": 0.20,
-            "360° City Views": 0.12,
-            "Private Terrace": 0.07,
-            "Concierge": 0.08
+            "Private Beach Access": 0.15,
+            "Backwater Views": 0.12,
+            "Himalayan Views": 0.18,
+            "Ayurvedic Spa": 0.10,
+            "Traditional Architecture": 0.08,
+            "Adventure Sports": 0.06,
+            "Local Cuisine": 0.05,
+            "Boat Access": 0.08,
+            "Ski Access": 0.15
         }
         
         total_premium = 0
@@ -883,14 +885,14 @@ class SmartPricingEngine:
     def _get_trend_multiplier(self, trend: str) -> float:
         """Get market trend multiplier"""
         multipliers = {
-            "rising": 1.1,
+            "rising": 1.15,  # Higher growth potential in India
             "stable": 1.0,
-            "declining": 0.9
+            "declining": 0.85
         }
         return multipliers.get(trend, 1.0)
     
     def _calculate_investment_risk(self, market_data: Dict, market_factors: Dict) -> InvestmentRisk:
-        """Calculate investment risk level"""
+        """Calculate investment risk level for Indian market"""
         
         risk_score = 0
         
@@ -955,7 +957,7 @@ class SmartPricingEngine:
         market_appreciation = (current_value - initial_investment) / initial_investment * 100
         
         # Rental income potential
-        market_data = next((md for md in MARKET_DATA if prop["location"] in md["location"]), MARKET_DATA[0])
+        market_data = next((md for md in MARKET_DATA if prop["location"].split(',')[0].lower() in md["location"].lower()), MARKET_DATA[0])
         rental_income_potential = market_data["avg_rental_rate_daily"] * annual_days * 0.7
         
         return InvestmentPerformance(
@@ -972,18 +974,18 @@ class SmartPricingEngine:
             rental_income_potential=round(rental_income_potential, 2)
         )
 
-# IoT Sensor Functions
+# IoT Sensor Functions (updated for Indian properties)
 def generate_mock_sensor_reading(property_id: str, sensor_type: SensorType, location: str) -> SensorReading:
-    """Generate realistic mock sensor data"""
+    """Generate realistic mock sensor data for Indian properties"""
     
     now = datetime.now(timezone.utc)
     
-    # Define normal ranges and units for each sensor type
+    # Define normal ranges and units for each sensor type (Indian standards)
     sensor_specs = {
-        SensorType.HVAC_TEMPERATURE: {"range": (68, 75), "unit": "°F", "variation": 2},
+        SensorType.HVAC_TEMPERATURE: {"range": (22, 26), "unit": "°C", "variation": 2},  # Celsius
         SensorType.HVAC_RUNTIME: {"range": (40, 70), "unit": "%", "variation": 10},
-        SensorType.HUMIDITY: {"range": (40, 60), "unit": "%", "variation": 5},
-        SensorType.WATER_PRESSURE: {"range": (40, 80), "unit": "psi", "variation": 5},
+        SensorType.HUMIDITY: {"range": (50, 70), "unit": "%", "variation": 5},  # Higher humidity in India
+        SensorType.WATER_PRESSURE: {"range": (2.5, 5.0), "unit": "bar", "variation": 0.5},  # Bar pressure
         SensorType.WATER_LEAK: {"range": (0, 0), "unit": "detected", "variation": 0},
         SensorType.AIR_QUALITY: {"range": (50, 150), "unit": "AQI", "variation": 20},
         SensorType.ENERGY_USAGE: {"range": (15, 45), "unit": "kWh", "variation": 8},
@@ -997,7 +999,7 @@ def generate_mock_sensor_reading(property_id: str, sensor_type: SensorType, loca
     base_value = (spec["range"][0] + spec["range"][1]) / 2
     variation = spec["variation"]
     
-    # Add time-based patterns (e.g., higher HVAC usage during day)
+    # Add time-based patterns (e.g., higher AC usage during day in Indian climate)
     hour_factor = 1.0
     if sensor_type in [SensorType.HVAC_TEMPERATURE, SensorType.ENERGY_USAGE]:
         hour_factor = 0.8 + 0.4 * math.sin((now.hour - 6) * math.pi / 12)  # Peak midday
@@ -1011,11 +1013,11 @@ def generate_mock_sensor_reading(property_id: str, sensor_type: SensorType, loca
         if sensor_type == SensorType.WATER_LEAK:
             value = 1  # Leak detected
         elif sensor_type == SensorType.HVAC_TEMPERATURE:
-            value = random.choice([85, 60])  # Too hot or cold
+            value = random.choice([32, 18])  # Too hot or cold
         elif sensor_type == SensorType.HUMIDITY:
             value = random.choice([85, 25])  # Too humid or dry
         elif sensor_type == SensorType.WATER_PRESSURE:
-            value = random.choice([15, 95])  # Low or high pressure
+            value = random.choice([1.0, 6.5])  # Low or high pressure
         is_normal = False
     
     return SensorReading(
@@ -1034,28 +1036,28 @@ def analyze_sensor_reading(reading: SensorReading) -> Optional[MaintenanceAlert]
     if reading.is_normal:
         return None
     
-    # Define alert rules based on sensor type and value
+    # Define alert rules based on sensor type and value (updated for Indian standards)
     alert_rules = {
         SensorType.HVAC_TEMPERATURE: {
-            "high": {"threshold": 80, "alert": "HVAC Overheating Detected", "priority": AlertPriority.HIGH,
-                    "action": "Check HVAC system immediately - potential equipment failure"},
-            "low": {"threshold": 62, "alert": "HVAC Underperforming", "priority": AlertPriority.MEDIUM,
+            "high": {"threshold": 30, "alert": "AC Overheating Detected", "priority": AlertPriority.HIGH,
+                    "action": "Check AC system immediately - potential equipment failure"},
+            "low": {"threshold": 18, "alert": "AC Underperforming", "priority": AlertPriority.MEDIUM,
                    "action": "Inspect thermostat settings and air filters"}
         },
         SensorType.HUMIDITY: {
-            "high": {"threshold": 70, "alert": "High Humidity Alert", "priority": AlertPriority.MEDIUM,
+            "high": {"threshold": 80, "alert": "High Humidity Alert", "priority": AlertPriority.MEDIUM,
                     "action": "Check ventilation system - mold risk prevention required"},
             "low": {"threshold": 30, "alert": "Low Humidity Warning", "priority": AlertPriority.LOW,
-                   "action": "Consider humidification to prevent wood damage"}
+                   "action": "Consider humidification to prevent damage"}
         },
         SensorType.WATER_LEAK: {
             "detected": {"threshold": 0.5, "alert": "Water Leak Detected", "priority": AlertPriority.CRITICAL,
                         "action": "EMERGENCY: Shut off water main and contact plumber immediately"}
         },
         SensorType.WATER_PRESSURE: {
-            "high": {"threshold": 90, "alert": "High Water Pressure", "priority": AlertPriority.MEDIUM,
+            "high": {"threshold": 6.0, "alert": "High Water Pressure", "priority": AlertPriority.MEDIUM,
                     "action": "Install pressure regulator to prevent pipe damage"},
-            "low": {"threshold": 20, "alert": "Low Water Pressure", "priority": AlertPriority.MEDIUM,
+            "low": {"threshold": 1.5, "alert": "Low Water Pressure", "priority": AlertPriority.MEDIUM,
                    "action": "Check for leaks or blockages in water system"}
         }
     }
@@ -1088,7 +1090,7 @@ def analyze_sensor_reading(reading: SensorReading) -> Optional[MaintenanceAlert]
         message=f"{alert['alert']} in {reading.sensor_location}: {reading.value} {reading.unit}",
         recommended_action=alert["action"],
         maintenance_due_date=maintenance_due,
-        estimated_cost=random.uniform(200, 1500) if alert["priority"] != AlertPriority.CRITICAL else random.uniform(500, 3000)
+        estimated_cost=random.uniform(5000, 50000) if alert["priority"] != AlertPriority.CRITICAL else random.uniform(15000, 100000)  # INR costs
     )
 
 def calculate_property_health_score(property_id: str) -> PropertyHealthStatus:
@@ -1135,23 +1137,23 @@ def calculate_property_health_score(property_id: str) -> PropertyHealthStatus:
     
     # Calculate system status
     system_status = {
-        "HVAC": "normal",
+        "AC System": "normal",
         "Water": "normal", 
         "Security": "normal",
         "Air Quality": "normal",
-        "Energy": "normal"
+        "Power": "normal"
     }
     
     # Update system status based on alerts
     for alert in active_alerts:
         if alert["sensor_type"] in [SensorType.HVAC_TEMPERATURE, SensorType.HVAC_RUNTIME]:
-            system_status["HVAC"] = "alert" if alert["priority"] in [AlertPriority.HIGH, AlertPriority.CRITICAL] else "warning"
+            system_status["AC System"] = "alert" if alert["priority"] in [AlertPriority.HIGH, AlertPriority.CRITICAL] else "warning"
         elif alert["sensor_type"] in [SensorType.WATER_LEAK, SensorType.WATER_PRESSURE]:
             system_status["Water"] = "alert" if alert["priority"] in [AlertPriority.HIGH, AlertPriority.CRITICAL] else "warning"
         elif alert["sensor_type"] == SensorType.AIR_QUALITY:
             system_status["Air Quality"] = "alert" if alert["priority"] in [AlertPriority.HIGH, AlertPriority.CRITICAL] else "warning"
         elif alert["sensor_type"] == SensorType.ENERGY_USAGE:
-            system_status["Energy"] = "alert" if alert["priority"] in [AlertPriority.HIGH, AlertPriority.CRITICAL] else "warning"
+            system_status["Power"] = "alert" if alert["priority"] in [AlertPriority.HIGH, AlertPriority.CRITICAL] else "warning"
     
     # Calculate energy efficiency (mock calculation)
     energy_readings = [r for r in recent_readings if r["sensor_type"] == SensorType.ENERGY_USAGE]
@@ -1161,8 +1163,8 @@ def calculate_property_health_score(property_id: str) -> PropertyHealthStatus:
     # Predict future issues
     predicted_issues = []
     if len([r for r in recent_readings if r["sensor_type"] == SensorType.HVAC_RUNTIME and r["value"] > 80]) > 5:
-        predicted_issues.append("HVAC filter replacement due within 2 weeks")
-    if len([r for r in recent_readings if r["sensor_type"] == SensorType.HUMIDITY and r["value"] > 65]) > 3:
+        predicted_issues.append("AC filter replacement due within 2 weeks")
+    if len([r for r in recent_readings if r["sensor_type"] == SensorType.HUMIDITY and r["value"] > 75]) > 3:
         predicted_issues.append("Potential ventilation system maintenance needed")
     
     return PropertyHealthStatus(
@@ -1341,7 +1343,7 @@ class SmartStayOptimizer:
 # API Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Elite Vacation Homes API - Complete AI Platform with Smart Pricing"}
+    return {"message": "Elite Vacation Homes API - Indian Luxury Properties with Smart Pricing (INR)"}
 
 # Property Management Routes (same as before)
 @api_router.get("/properties", response_model=List[Property])
@@ -1727,9 +1729,10 @@ async def generate_mock_sensor_data(property_id: str):
     
     # Define sensor locations based on property type
     locations = {
-        PropertyType.OCEANFRONT_VILLA: ["Living Room", "Master Bedroom", "Kitchen", "Pool Area", "Wine Cellar"],
-        PropertyType.MOUNTAIN_CABIN: ["Great Room", "Master Bedroom", "Kitchen", "Hot Tub Area", "Garage"],
-        PropertyType.CITY_PENTHOUSE: ["Living Room", "Master Bedroom", "Kitchen", "Terrace", "Office"]
+        PropertyType.OCEANFRONT_VILLA: ["Living Room", "Master Bedroom", "Kitchen", "Pool Area", "Terrace"],
+        PropertyType.MOUNTAIN_RETREAT: ["Great Room", "Master Bedroom", "Kitchen", "Spa Area", "Balcony"],
+        PropertyType.BACKWATER_RESORT: ["Main Suite", "Dining Area", "Spa Room", "Boat Deck", "Garden"],
+        PropertyType.HILL_STATION_COTTAGE: ["Living Room", "Bedroom", "Kitchen", "Study", "Veranda"]
     }
     
     property_type = PropertyType(prop["property_type"])
@@ -1761,7 +1764,7 @@ async def generate_mock_sensor_data(property_id: str):
                 generated_alerts.append(alert)
     
     return {
-        "message": f"Generated {len(generated_readings)} sensor readings",
+        "message": f"Generated {len(generated_readings)} sensor readings for Indian property",
         "readings_count": len(generated_readings),
         "alerts_generated": len(generated_alerts),
         "sample_readings": generated_readings[:5]  # Show first 5 for demo
@@ -1824,7 +1827,7 @@ async def get_property_health(property_id: str):
 # Smart Pricing Routes
 @api_router.get("/pricing/market-data")
 async def get_market_data():
-    """Get current market data for all locations"""
+    """Get current market data for all Indian locations"""
     return [MarketData(**md) for md in MARKET_DATA]
 
 @api_router.post("/pricing/calculate", response_model=ShareValuation)
@@ -1904,7 +1907,7 @@ async def get_property_investment_overview(property_id: str):
 # Platform Stats Route
 @api_router.get("/stats")
 async def get_platform_stats():
-    """Get platform-wide statistics"""
+    """Get platform-wide statistics for Indian luxury vacation homes"""
     total_properties = len(SAMPLE_PROPERTIES)
     total_owners = sum(len(prop["owners"]) for prop in SAMPLE_PROPERTIES)
     property_types = {}
@@ -1922,7 +1925,7 @@ async def get_platform_stats():
     active_alerts = len([a for a in MAINTENANCE_ALERTS if a["status"] == AlertStatus.ACTIVE])
     critical_alerts = len([a for a in MAINTENANCE_ALERTS if a["status"] == AlertStatus.ACTIVE and a["priority"] == AlertPriority.CRITICAL])
     
-    # Calculate investment stats
+    # Calculate investment stats (in INR)
     total_portfolio_value = sum(prop.get("market_value", 0) for prop in SAMPLE_PROPERTIES)
     
     return {
@@ -1935,7 +1938,8 @@ async def get_platform_stats():
         "total_sensors": total_sensors,
         "active_maintenance_alerts": active_alerts,
         "critical_alerts": critical_alerts,
-        "total_portfolio_value": total_portfolio_value,
+        "total_portfolio_value": total_portfolio_value,  # In INR
+        "currency": "INR",
         "sensor_readings_24h": len([r for r in SENSOR_READINGS 
                                    if datetime.fromisoformat(r["timestamp"].replace("Z", "+00:00")) > datetime.now(timezone.utc) - timedelta(hours=24)])
     }
