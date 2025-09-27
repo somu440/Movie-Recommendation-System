@@ -426,10 +426,14 @@ const PropertyDashboard = ({ properties, selectedPropertyId, onBack, onPropertyS
 
       <div className="container mx-auto px-6 py-8">
         <Tabs defaultValue="schedule" className="space-y-8">
-          <TabsList className="grid w-full grid-cols-3 bg-white/80 backdrop-blur-md">
+          <TabsList className="grid w-full grid-cols-4 bg-white/80 backdrop-blur-md">
             <TabsTrigger value="schedule" className="data-[state=active]:bg-amber-100" data-testid="schedule-tab">
               <CalendarDays className="w-4 h-4 mr-2" />
               Schedule
+            </TabsTrigger>
+            <TabsTrigger value="swaps" className="data-[state=active]:bg-amber-100" data-testid="swaps-tab">
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Day Swaps
             </TabsTrigger>
             <TabsTrigger value="analytics" className="data-[state=active]:bg-amber-100" data-testid="analytics-tab">
               <BarChart3 className="w-4 h-4 mr-2" />
