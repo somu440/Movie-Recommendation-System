@@ -240,7 +240,8 @@
 
 ## test_plan:
   current_focus:
-    - "Backend Testing Complete - All Systems Verified"
+    - "Frontend UI Testing with Indian Market Data"
+    - "User Experience Validation with INR Currency"
   stuck_tasks: []
   test_all: true
   test_priority: "high_first"
