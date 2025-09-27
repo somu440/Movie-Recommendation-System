@@ -910,6 +910,14 @@ const PropertyDashboard = ({ properties, selectedPropertyId, onBack, onPropertyS
             />
           </TabsContent>
 
+          {/* IoT Health Tab */}
+          <TabsContent value="maintenance" className="space-y-8">
+            <IoTDashboard 
+              property={property} 
+              currentPropertyId={currentPropertyId}
+            />
+          </TabsContent>
+
           {/* Analytics Tab */}
           <TabsContent value="analytics" className="space-y-8">
             <div className="grid md:grid-cols-2 gap-8">
