@@ -993,6 +993,11 @@ class BackendTester:
         print("   • Investment Portfolio (INR ROI calculations)")
         print("   • Market Intelligence (Indian locations)")
         print("   • Property Swap Management")
+        print("   • Razorpay Payment Gateway (UPI/Cards/Net Banking)")
+        print("   • Payment Scenarios (₹18.5L Property, ₹45k Maintenance, ₹15k Deposit)")
+        print("   • Currency Validation (INR to Paise conversion)")
+        print("   • Payment Security (Signature verification)")
+        print("   • Error Handling (Invalid properties/owners)")
         print()
         
         return passed_tests, failed_tests
