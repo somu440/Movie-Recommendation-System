@@ -194,8 +194,8 @@ const LandingPage = () => {
                         className="w-full bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white py-2 rounded-xl font-semibold transition-all duration-300"
                         data-testid={`view-property-${property.id}`}
                       >
-                        <Calendar className="w-4 h-4 mr-2" />
-                        View SmartStay™ Schedule
+                        <CalendarDays className="w-4 h-4 mr-2" />
+                        View Smart Schedule
                       </Button>
                     </CardContent>
                   </Card>
