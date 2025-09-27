@@ -94,6 +94,59 @@ class MaintenanceType(str, Enum):
     EMERGENCY = "emergency"
     INSPECTION = "inspection"
 
+# Smart Pricing Models
+class MarketTrend(str, Enum):
+    RISING = "rising"
+    STABLE = "stable"
+    DECLINING = "declining"
+
+class InvestmentRisk(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+class MarketData(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    location: str
+    property_type: PropertyType
+    avg_property_value: float
+    avg_rental_rate_daily: float
+    market_trend: MarketTrend
+    appreciation_rate_annual: float  # percentage
+    tourism_index: float  # 0-100
+    demand_score: float  # 0-100
+    last_updated: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ShareValuation(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    property_id: str
+    ownership_share: OwnershipShare
+    current_market_value: float
+    recommended_price: float
+    price_per_day: float
+    annual_roi_estimate: float  # percentage
+    investment_risk: InvestmentRisk
+    market_factors: Dict[str, float]
+    valuation_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class InvestmentPerformance(BaseModel):
+    property_id: str
+    owner_id: str
+    ownership_share: OwnershipShare
+    initial_investment: float
+    current_value: float
+    total_return: float
+    annual_roi: float
+    days_used_ytd: int
+    cost_per_day_actual: float
+    market_appreciation: float
+    rental_income_potential: float
+
+class PricingRequest(BaseModel):
+    property_id: str
+    ownership_share: OwnershipShare
+    target_roi: Optional[float] = None
+
 class SensorReading(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     property_id: str
@@ -244,7 +297,7 @@ class AvailableDay(BaseModel):
     offer_id: str
     reason: Optional[str] = None
 
-# Initialize sample properties data (same as before)
+# Initialize sample properties data with investment info
 SAMPLE_PROPERTIES = [
     {
         "id": "prop_villa_serenity",
@@ -255,12 +308,15 @@ SAMPLE_PROPERTIES = [
         "image_url": "https://images.unsplash.com/photo-1512917774080-9991f1c4c750",
         "amenities": ["Infinity Pool", "Private Beach", "Ocean Views", "Wine Cellar", "Home Theater", "Chef's Kitchen"],
         "max_occupancy": 12,
+        "market_value": 8500000,  # $8.5M total property value
         "owners": [
             {
                 "id": "owner_sarah",
                 "name": "Sarah Chen",
                 "email": "sarah.chen@email.com",
                 "ownership_share": "1/8",
+                "initial_investment": 1200000,  # $1.2M for 1/8 share
+                "purchase_date": "2023-01-15",
                 "season_preferences": {
                     "spring": "prefer",
                     "summer": "must_have",
@@ -281,6 +337,8 @@ SAMPLE_PROPERTIES = [
                 "name": "Michael Rodriguez",
                 "email": "michael.rodriguez@email.com",
                 "ownership_share": "1/8",
+                "initial_investment": 1150000,
+                "purchase_date": "2023-03-20",
                 "season_preferences": {
                     "spring": "prefer",
                     "summer": "prefer", 
@@ -301,6 +359,8 @@ SAMPLE_PROPERTIES = [
                 "name": "Jennifer Walsh",
                 "email": "jennifer.walsh@email.com",
                 "ownership_share": "1/4",
+                "initial_investment": 2250000,
+                "purchase_date": "2022-11-10",
                 "season_preferences": {
                     "spring": "must_have",
                     "summer": "prefer",
@@ -321,6 +381,8 @@ SAMPLE_PROPERTIES = [
                 "name": "David Kim",
                 "email": "david.kim@email.com",
                 "ownership_share": "1/4",
+                "initial_investment": 2200000,
+                "purchase_date": "2023-02-28",
                 "season_preferences": {
                     "spring": "neutral",
                     "summer": "prefer",
@@ -341,6 +403,8 @@ SAMPLE_PROPERTIES = [
                 "name": "Lisa Thompson",
                 "email": "lisa.thompson@email.com",
                 "ownership_share": "1/4",
+                "initial_investment": 2100000,
+                "purchase_date": "2023-05-15",
                 "season_preferences": {
                     "spring": "prefer",
                     "summer": "must_have",
@@ -367,12 +431,15 @@ SAMPLE_PROPERTIES = [
         "image_url": "https://images.unsplash.com/photo-1601565005354-4f3a983ea0c1",
         "amenities": ["Ski-in/Ski-out", "Hot Tub", "Fireplace", "Mountain Views", "Game Room", "Heated Garage"],
         "max_occupancy": 10,
+        "market_value": 6200000,
         "owners": [
             {
                 "id": "owner_james",
                 "name": "James Wilson",
                 "email": "james.wilson@email.com",
                 "ownership_share": "1/4",
+                "initial_investment": 1450000,
+                "purchase_date": "2023-01-10",
                 "season_preferences": {
                     "spring": "neutral",
                     "summer": "prefer",
@@ -393,6 +460,8 @@ SAMPLE_PROPERTIES = [
                 "name": "Emma Davis",
                 "email": "emma.davis@email.com",
                 "ownership_share": "1/4",
+                "initial_investment": 1500000,
+                "purchase_date": "2023-06-20",
                 "season_preferences": {
                     "spring": "prefer",
                     "summer": "must_have",
@@ -413,6 +482,8 @@ SAMPLE_PROPERTIES = [
                 "name": "Robert Martinez",
                 "email": "robert.martinez@email.com",
                 "ownership_share": "1/4",
+                "initial_investment": 1480000,
+                "purchase_date": "2023-04-05",
                 "season_preferences": {
                     "spring": "must_have",
                     "summer": "prefer",
@@ -433,6 +504,8 @@ SAMPLE_PROPERTIES = [
                 "name": "Sophia Lee",
                 "email": "sophia.lee@email.com",
                 "ownership_share": "1/4",
+                "initial_investment": 1520000,
+                "purchase_date": "2023-08-12",
                 "season_preferences": {
                     "spring": "prefer",
                     "summer": "neutral",
@@ -459,12 +532,15 @@ SAMPLE_PROPERTIES = [
         "image_url": "https://images.unsplash.com/photo-1568115286680-d203e08a8be6",
         "amenities": ["360° City Views", "Private Terrace", "Concierge", "Rooftop Access", "Wine Storage", "Smart Home"],
         "max_occupancy": 8,
+        "market_value": 12800000,
         "owners": [
             {
                 "id": "owner_alexander",
                 "name": "Alexander Thompson",
                 "email": "alexander.thompson@email.com",
                 "ownership_share": "1/3",
+                "initial_investment": 4100000,
+                "purchase_date": "2022-10-15",
                 "season_preferences": {
                     "spring": "must_have",
                     "summer": "prefer",
@@ -485,6 +561,8 @@ SAMPLE_PROPERTIES = [
                 "name": "Olivia Anderson",
                 "email": "olivia.anderson@email.com",
                 "ownership_share": "1/3",
+                "initial_investment": 4200000,
+                "purchase_date": "2023-01-22",
                 "season_preferences": {
                     "spring": "prefer",
                     "summer": "neutral",
@@ -505,6 +583,8 @@ SAMPLE_PROPERTIES = [
                 "name": "William Garcia",
                 "email": "william.garcia@email.com",
                 "ownership_share": "1/3",
+                "initial_investment": 4050000,
+                "purchase_date": "2023-03-08",
                 "season_preferences": {
                     "spring": "neutral",
                     "summer": "must_have",
@@ -524,6 +604,43 @@ SAMPLE_PROPERTIES = [
     }
 ]
 
+# Market data for pricing algorithm
+MARKET_DATA = [
+    {
+        "id": "market_malibu",
+        "location": "Malibu, California",
+        "property_type": "oceanfront_villa",
+        "avg_property_value": 8500000,
+        "avg_rental_rate_daily": 2800,
+        "market_trend": "rising",
+        "appreciation_rate_annual": 8.5,
+        "tourism_index": 95,
+        "demand_score": 92
+    },
+    {
+        "id": "market_aspen",
+        "location": "Aspen, Colorado", 
+        "property_type": "mountain_cabin",
+        "avg_property_value": 6200000,
+        "avg_rental_rate_daily": 2200,
+        "market_trend": "stable",
+        "appreciation_rate_annual": 6.2,
+        "tourism_index": 88,
+        "demand_score": 85
+    },
+    {
+        "id": "market_manhattan",
+        "location": "Manhattan, New York",
+        "property_type": "city_penthouse", 
+        "avg_property_value": 12800000,
+        "avg_rental_rate_daily": 3500,
+        "market_trend": "rising",
+        "appreciation_rate_annual": 7.8,
+        "tourism_index": 98,
+        "demand_score": 96
+    }
+]
+
 # In-memory storage for swaps and IoT data (in production, this would be in MongoDB)
 SWAP_OFFERS = []
 SWAP_REQUESTS = []
@@ -539,6 +656,16 @@ def get_share_days(share: OwnershipShare) -> int:
         "1/2": 183  # ~26 weeks
     }
     return share_map.get(share, 45)
+
+def get_share_fraction(share: OwnershipShare) -> float:
+    """Convert ownership share to decimal fraction"""
+    share_map = {
+        "1/8": 0.125,
+        "1/4": 0.25,
+        "1/3": 0.333,
+        "1/2": 0.5
+    }
+    return share_map.get(share, 0.125)
 
 def is_peak_season(date_obj: date, property_type: PropertyType) -> bool:
     """Determine if a date is in peak season based on property type"""
@@ -625,6 +752,225 @@ def calculate_preference_score(owner: Dict, date_obj: date, holidays: Dict[str, 
         score += 0.2
     
     return max(0, min(1, score))  # Clamp between 0 and 1
+
+# Smart Pricing Functions
+class SmartPricingEngine:
+    def __init__(self):
+        self.market_data = {md["id"]: md for md in MARKET_DATA}
+    
+    def calculate_share_valuation(self, property_id: str, ownership_share: OwnershipShare) -> ShareValuation:
+        """Calculate current market valuation for a property share"""
+        
+        # Find property
+        prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == property_id), None)
+        if not prop:
+            raise ValueError("Property not found")
+        
+        # Get market data
+        market_key = f"market_{prop['location'].split(',')[0].lower()}"
+        market_data = None
+        for md_key, md in self.market_data.items():
+            if prop["location"] in md["location"] and md["property_type"] == prop["property_type"]:
+                market_data = md
+                break
+        
+        if not market_data:
+            # Use default market data
+            market_data = {
+                "avg_property_value": prop.get("market_value", 5000000),
+                "avg_rental_rate_daily": 2000,
+                "market_trend": "stable",
+                "appreciation_rate_annual": 5.0,
+                "tourism_index": 75,
+                "demand_score": 80
+            }
+        
+        share_fraction = get_share_fraction(ownership_share)
+        base_value = prop.get("market_value", market_data["avg_property_value"])
+        
+        # Calculate market factors
+        market_factors = {
+            "location_premium": self._calculate_location_premium(prop["location"], market_data),
+            "property_type_multiplier": self._calculate_property_type_multiplier(prop["property_type"]),
+            "amenities_premium": self._calculate_amenities_premium(prop.get("amenities", [])),
+            "demand_multiplier": market_data["demand_score"] / 100,
+            "tourism_factor": market_data["tourism_index"] / 100,
+            "market_trend_factor": self._get_trend_multiplier(market_data["market_trend"])
+        }
+        
+        # Calculate adjusted value
+        total_multiplier = 1.0
+        for factor, value in market_factors.items():
+            total_multiplier *= value
+        
+        current_market_value = base_value * share_fraction * total_multiplier
+        
+        # Calculate recommended pricing (add 15-25% markup for platform)
+        markup_factor = random.uniform(1.15, 1.25)
+        recommended_price = current_market_value * markup_factor
+        
+        # Calculate daily cost
+        annual_days = get_share_days(ownership_share)
+        price_per_day = recommended_price / annual_days if annual_days > 0 else 0
+        
+        # Estimate ROI based on rental potential and appreciation
+        annual_rental_income = market_data["avg_rental_rate_daily"] * annual_days * 0.7  # 70% occupancy
+        annual_appreciation = current_market_value * (market_data["appreciation_rate_annual"] / 100)
+        total_annual_return = annual_rental_income + annual_appreciation
+        annual_roi = (total_annual_return / current_market_value) * 100
+        
+        # Determine investment risk
+        risk_score = self._calculate_investment_risk(market_data, market_factors)
+        
+        return ShareValuation(
+            property_id=property_id,
+            ownership_share=ownership_share,
+            current_market_value=round(current_market_value, 2),
+            recommended_price=round(recommended_price, 2),
+            price_per_day=round(price_per_day, 2),
+            annual_roi_estimate=round(annual_roi, 2),
+            investment_risk=risk_score,
+            market_factors=market_factors
+        )
+    
+    def _calculate_location_premium(self, location: str, market_data: Dict) -> float:
+        """Calculate location-based premium multiplier"""
+        premium_locations = {
+            "Malibu": 1.3,
+            "Manhattan": 1.4,
+            "Aspen": 1.2,
+            "Hamptons": 1.25,
+            "Napa": 1.15
+        }
+        
+        for loc, premium in premium_locations.items():
+            if loc in location:
+                return premium
+        
+        return 1.0  # Base multiplier
+    
+    def _calculate_property_type_multiplier(self, property_type: PropertyType) -> float:
+        """Calculate property type multiplier"""
+        multipliers = {
+            PropertyType.CITY_PENTHOUSE: 1.2,
+            PropertyType.OCEANFRONT_VILLA: 1.15,
+            PropertyType.MOUNTAIN_CABIN: 1.1,
+            PropertyType.BEACHFRONT_HOUSE: 1.12
+        }
+        return multipliers.get(property_type, 1.0)
+    
+    def _calculate_amenities_premium(self, amenities: List[str]) -> float:
+        """Calculate amenities-based premium"""
+        premium_amenities = {
+            "Private Beach": 0.15,
+            "Infinity Pool": 0.08,
+            "Wine Cellar": 0.05,
+            "Home Theater": 0.06,
+            "Ocean Views": 0.10,
+            "Ski-in/Ski-out": 0.20,
+            "360° City Views": 0.12,
+            "Private Terrace": 0.07,
+            "Concierge": 0.08
+        }
+        
+        total_premium = 0
+        for amenity in amenities:
+            if amenity in premium_amenities:
+                total_premium += premium_amenities[amenity]
+        
+        return 1.0 + min(total_premium, 0.5)  # Cap at 50% premium
+    
+    def _get_trend_multiplier(self, trend: str) -> float:
+        """Get market trend multiplier"""
+        multipliers = {
+            "rising": 1.1,
+            "stable": 1.0,
+            "declining": 0.9
+        }
+        return multipliers.get(trend, 1.0)
+    
+    def _calculate_investment_risk(self, market_data: Dict, market_factors: Dict) -> InvestmentRisk:
+        """Calculate investment risk level"""
+        
+        risk_score = 0
+        
+        # Market trend factor
+        if market_data["market_trend"] == "declining":
+            risk_score += 2
+        elif market_data["market_trend"] == "stable":
+            risk_score += 1
+        
+        # Demand score factor
+        if market_data["demand_score"] < 70:
+            risk_score += 2
+        elif market_data["demand_score"] < 85:
+            risk_score += 1
+        
+        # Tourism index factor
+        if market_data["tourism_index"] < 70:
+            risk_score += 1
+        
+        # Location diversification
+        if market_factors["location_premium"] > 1.25:
+            risk_score += 1  # High premium locations can be more volatile
+        
+        if risk_score <= 2:
+            return InvestmentRisk.LOW
+        elif risk_score <= 4:
+            return InvestmentRisk.MEDIUM
+        else:
+            return InvestmentRisk.HIGH
+    
+    def calculate_investment_performance(self, property_id: str, owner_id: str) -> InvestmentPerformance:
+        """Calculate investment performance for a specific owner"""
+        
+        # Find property and owner
+        prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == property_id), None)
+        if not prop:
+            raise ValueError("Property not found")
+        
+        owner = next((o for o in prop["owners"] if o["id"] == owner_id), None)
+        if not owner:
+            raise ValueError("Owner not found")
+        
+        # Get current valuation
+        current_valuation = self.calculate_share_valuation(property_id, owner["ownership_share"])
+        
+        # Calculate performance metrics
+        initial_investment = owner.get("initial_investment", current_valuation.current_market_value * 0.85)
+        current_value = current_valuation.current_market_value
+        total_return = current_value - initial_investment
+        
+        # Calculate time-based ROI
+        purchase_date = datetime.fromisoformat(owner.get("purchase_date", "2023-01-01"))
+        years_held = (datetime.now() - purchase_date).days / 365.25
+        annual_roi = (total_return / initial_investment) * 100 / max(years_held, 1)
+        
+        # Calculate usage metrics (mock data)
+        annual_days = get_share_days(owner["ownership_share"])
+        days_used_ytd = random.randint(int(annual_days * 0.6), annual_days)  # 60-100% usage
+        cost_per_day_actual = initial_investment / (annual_days * max(years_held, 1))
+        
+        # Market appreciation component
+        market_appreciation = (current_value - initial_investment) / initial_investment * 100
+        
+        # Rental income potential
+        market_data = next((md for md in MARKET_DATA if prop["location"] in md["location"]), MARKET_DATA[0])
+        rental_income_potential = market_data["avg_rental_rate_daily"] * annual_days * 0.7
+        
+        return InvestmentPerformance(
+            property_id=property_id,
+            owner_id=owner_id,
+            ownership_share=owner["ownership_share"],
+            initial_investment=initial_investment,
+            current_value=current_value,
+            total_return=total_return,
+            annual_roi=round(annual_roi, 2),
+            days_used_ytd=days_used_ytd,
+            cost_per_day_actual=round(cost_per_day_actual, 2),
+            market_appreciation=round(market_appreciation, 2),
+            rental_income_potential=round(rental_income_potential, 2)
+        )
 
 # IoT Sensor Functions
 def generate_mock_sensor_reading(property_id: str, sensor_type: SensorType, location: str) -> SensorReading:
@@ -995,7 +1341,7 @@ class SmartStayOptimizer:
 # API Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Elite Vacation Homes API - Full Platform with IoT Predictive Maintenance"}
+    return {"message": "Elite Vacation Homes API - Complete AI Platform with Smart Pricing"}
 
 # Property Management Routes (same as before)
 @api_router.get("/properties", response_model=List[Property])
@@ -1475,6 +1821,86 @@ async def get_property_health(property_id: str):
     health_status = calculate_property_health_score(property_id)
     return health_status
 
+# Smart Pricing Routes
+@api_router.get("/pricing/market-data")
+async def get_market_data():
+    """Get current market data for all locations"""
+    return [MarketData(**md) for md in MARKET_DATA]
+
+@api_router.post("/pricing/calculate", response_model=ShareValuation)
+async def calculate_share_price(pricing_request: PricingRequest):
+    """Calculate recommended share price using Smart Pricing algorithm"""
+    
+    pricing_engine = SmartPricingEngine()
+    
+    try:
+        valuation = pricing_engine.calculate_share_valuation(
+            pricing_request.property_id,
+            pricing_request.ownership_share
+        )
+        return valuation
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@api_router.get("/pricing/{property_id}/{ownership_share}", response_model=ShareValuation)
+async def get_share_valuation(property_id: str, ownership_share: OwnershipShare):
+    """Get current share valuation for a property"""
+    
+    pricing_engine = SmartPricingEngine()
+    
+    try:
+        valuation = pricing_engine.calculate_share_valuation(property_id, ownership_share)
+        return valuation
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@api_router.get("/investment/{property_id}/owners/{owner_id}/performance", response_model=InvestmentPerformance)
+async def get_investment_performance(property_id: str, owner_id: str):
+    """Get investment performance for a specific owner"""
+    
+    pricing_engine = SmartPricingEngine()
+    
+    try:
+        performance = pricing_engine.calculate_investment_performance(property_id, owner_id)
+        return performance
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@api_router.get("/investment/{property_id}/portfolio")
+async def get_property_investment_overview(property_id: str):
+    """Get investment overview for all owners of a property"""
+    
+    # Validate property exists
+    prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == property_id), None)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    pricing_engine = SmartPricingEngine()
+    owner_performances = []
+    
+    for owner in prop["owners"]:
+        try:
+            performance = pricing_engine.calculate_investment_performance(property_id, owner["id"])
+            owner_performances.append(performance)
+        except Exception as e:
+            continue
+    
+    # Calculate portfolio metrics
+    total_invested = sum(p.initial_investment for p in owner_performances)
+    total_current_value = sum(p.current_value for p in owner_performances)
+    avg_roi = sum(p.annual_roi for p in owner_performances) / len(owner_performances) if owner_performances else 0
+    
+    return {
+        "property_id": property_id,
+        "property_name": prop["name"],
+        "total_property_value": prop.get("market_value", 0),
+        "total_invested": total_invested,
+        "total_current_value": total_current_value,
+        "portfolio_roi": avg_roi,
+        "owner_count": len(owner_performances),
+        "owner_performances": owner_performances
+    }
+
 # Platform Stats Route
 @api_router.get("/stats")
 async def get_platform_stats():
@@ -1496,6 +1922,9 @@ async def get_platform_stats():
     active_alerts = len([a for a in MAINTENANCE_ALERTS if a["status"] == AlertStatus.ACTIVE])
     critical_alerts = len([a for a in MAINTENANCE_ALERTS if a["status"] == AlertStatus.ACTIVE and a["priority"] == AlertPriority.CRITICAL])
     
+    # Calculate investment stats
+    total_portfolio_value = sum(prop.get("market_value", 0) for prop in SAMPLE_PROPERTIES)
+    
     return {
         "total_properties": total_properties,
         "total_owners": total_owners,
@@ -1506,6 +1935,7 @@ async def get_platform_stats():
         "total_sensors": total_sensors,
         "active_maintenance_alerts": active_alerts,
         "critical_alerts": critical_alerts,
+        "total_portfolio_value": total_portfolio_value,
         "sensor_readings_24h": len([r for r in SENSOR_READINGS 
                                    if datetime.fromisoformat(r["timestamp"].replace("Z", "+00:00")) > datetime.now(timezone.utc) - timedelta(hours=24)])
     }
