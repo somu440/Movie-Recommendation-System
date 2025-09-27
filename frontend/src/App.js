@@ -274,6 +274,311 @@ const LandingPage = () => {
   );
 };
 
+const SwapsManager = ({ property, currentPropertyId, selectedYear }) => {
+  const [availableDays, setAvailableDays] = useState([]);
+  const [swapRequests, setSwapRequests] = useState({ incoming: [], outgoing: [] });
+  const [loading, setLoading] = useState(false);
+  const [selectedOwner] = useState("owner_sarah"); // Demo: simulate logged in owner
+
+  useEffect(() => {
+    if (currentPropertyId) {
+      loadSwapData();
+    }
+  }, [currentPropertyId]);
+
+  const loadSwapData = async () => {
+    try {
+      setLoading(true);
+      
+      // Load available days for swap
+      const availableResponse = await axios.get(`${API}/properties/${currentPropertyId}/swaps/available`);
+      setAvailableDays(availableResponse.data);
+
+      // Load swap requests for current owner
+      if (selectedOwner) {
+        const requestsResponse = await axios.get(
+          `${API}/properties/${currentPropertyId}/owners/${selectedOwner}/swap-requests`
+        );
+        setSwapRequests({
+          incoming: requestsResponse.data.incoming_requests || [],
+          outgoing: requestsResponse.data.outgoing_requests || []
+        });
+      }
+      
+    } catch (error) {
+      console.error('Error loading swap data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOfferDays = async () => {
+    // Demo: offer some days
+    try {
+      const offerData = {
+        property_id: currentPropertyId,
+        dates: ["2025-08-15", "2025-08-16", "2025-08-17"],
+        reason: "Work schedule change - offering peak summer days"
+      };
+
+      await axios.post(
+        `${API}/properties/${currentPropertyId}/swaps/offer?owner_id=${selectedOwner}`,
+        offerData
+      );
+      
+      // Reload data
+      loadSwapData();
+    } catch (error) {
+      console.error('Error offering days:', error);
+    }
+  };
+
+  const handleRequestDays = async (offerId, dates) => {
+    try {
+      const requestData = {
+        swap_offer_id: offerId,
+        requested_dates: dates,
+        message: "Would love to use these days for family time!"
+      };
+
+      await axios.post(
+        `${API}/swaps/${offerId}/request?owner_id=${selectedOwner}`,
+        requestData
+      );
+      
+      // Reload data
+      loadSwapData();
+    } catch (error) {
+      console.error('Error requesting days:', error);
+    }
+  };
+
+  const handleApproveRequest = async (requestId, approve) => {
+    try {
+      const responseData = {
+        approve: approve,
+        message: approve ? "Happy to share these days!" : "Sorry, these days are no longer available."
+      };
+
+      await axios.put(
+        `${API}/swap-requests/${requestId}/respond?owner_id=${selectedOwner}`,
+        responseData
+      );
+      
+      // Reload data
+      loadSwapData();
+    } catch (error) {
+      console.error('Error responding to request:', error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="w-8 h-8 border-4 border-amber-600 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid lg:grid-cols-2 gap-8">
+      {/* Available Days for Swap */}
+      <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <RefreshCw className="w-5 h-5 mr-2 text-emerald-600" />
+            Available Days
+          </CardTitle>
+          <p className="text-sm text-gray-600">Days offered by other co-owners</p>
+        </CardHeader>
+        <CardContent>
+          {availableDays.length === 0 ? (
+            <div className="text-center py-8">
+              <CalendarDays className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-500">No days currently available for swap</p>
+              <Button 
+                onClick={handleOfferDays}
+                className="mt-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white"
+                data-testid="demo-offer-days-btn"
+              >
+                Demo: Offer My Days
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {availableDays.map((day, index) => (
+                <Card key={index} className="p-4 border border-gray-200 hover:shadow-lg transition-shadow">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <div className="flex items-center space-x-3 mb-2">
+                        <div className="text-lg font-semibold text-gray-900">
+                          {new Date(day.date).toLocaleDateString('en-US', { 
+                            weekday: 'short',
+                            month: 'short', 
+                            day: 'numeric' 
+                          })}
+                        </div>
+                        {day.is_peak_season && (
+                          <Badge className="bg-yellow-100 text-yellow-800 px-2 py-1">
+                            Peak Season
+                          </Badge>
+                        )}
+                        {day.is_holiday && (
+                          <Badge className="bg-red-100 text-red-800 px-2 py-1">
+                            Holiday
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-600 mb-1">
+                        Offered by <span className="font-medium">{day.offering_owner_name}</span>
+                      </p>
+                      {day.reason && (
+                        <p className="text-xs text-gray-500 italic">{day.reason}</p>
+                      )}
+                    </div>
+                    <Button 
+                      size="sm"
+                      onClick={() => handleRequestDays(day.offer_id, [day.date])}
+                      className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white"
+                      data-testid={`request-day-${day.date}`}
+                    >
+                      Request
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Swap Requests */}
+      <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <MessageCircle className="w-5 h-5 mr-2 text-blue-600" />
+            Swap Requests
+          </CardTitle>
+          <p className="text-sm text-gray-600">Manage your swap requests</p>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-6">
+            {/* Incoming Requests */}
+            {swapRequests.incoming.length > 0 && (
+              <div>
+                <h4 className="text-sm font-medium text-gray-900 mb-3">Incoming Requests</h4>
+                <div className="space-y-3">
+                  {swapRequests.incoming.map((item, index) => (
+                    <Card key={index} className="p-4 border border-blue-200 bg-blue-50/50">
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <p className="font-medium text-gray-900">
+                            {item.request.requesting_owner_name} wants your days:
+                          </p>
+                          <div className="flex flex-wrap gap-2 my-2">
+                            {item.request.requested_dates.map(date => (
+                              <Badge key={date} variant="outline" className="text-xs">
+                                {new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                              </Badge>
+                            ))}
+                          </div>
+                          {item.request.message && (
+                            <p className="text-sm text-gray-600 italic">"{item.request.message}"</p>
+                          )}
+                          <p className="text-xs text-gray-500 mt-2">
+                            Status: <span className="capitalize">{item.request.status}</span>
+                          </p>
+                        </div>
+                        {item.request.status === 'pending' && (
+                          <div className="flex space-x-2 ml-4">
+                            <Button 
+                              size="sm"
+                              onClick={() => handleApproveRequest(item.request.id, true)}
+                              className="bg-emerald-500 hover:bg-emerald-600 text-white"
+                              data-testid={`approve-request-${item.request.id}`}
+                            >
+                              <CheckCircle className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleApproveRequest(item.request.id, false)}
+                              className="border-red-300 text-red-600 hover:bg-red-50"
+                              data-testid={`reject-request-${item.request.id}`}
+                            >
+                              <XCircle className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Outgoing Requests */}
+            {swapRequests.outgoing.length > 0 && (
+              <div>
+                <h4 className="text-sm font-medium text-gray-900 mb-3">Your Requests</h4>
+                <div className="space-y-3">
+                  {swapRequests.outgoing.map((item, index) => (
+                    <Card key={index} className="p-4 border border-amber-200 bg-amber-50/50">
+                      <div>
+                        <p className="font-medium text-gray-900">
+                          Request to {item.offer?.offering_owner_name}:
+                        </p>
+                        <div className="flex flex-wrap gap-2 my-2">
+                          {item.request.requested_dates.map(date => (
+                            <Badge key={date} variant="outline" className="text-xs">
+                              {new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                            </Badge>
+                          ))}
+                        </div>
+                        {item.request.message && (
+                          <p className="text-sm text-gray-600 italic">"{item.request.message}"</p>
+                        )}
+                        <div className="flex items-center justify-between mt-2">
+                          <p className="text-xs text-gray-500">
+                            Status: <span className="capitalize font-medium">{item.request.status}</span>
+                          </p>
+                          {item.request.status === 'approved' && (
+                            <Badge className="bg-emerald-100 text-emerald-800">
+                              <CheckCircle className="w-3 h-3 mr-1" />
+                              Approved
+                            </Badge>
+                          )}
+                          {item.request.status === 'rejected' && (
+                            <Badge className="bg-red-100 text-red-800">
+                              <XCircle className="w-3 h-3 mr-1" />
+                              Rejected  
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Empty State */}
+            {swapRequests.incoming.length === 0 && swapRequests.outgoing.length === 0 && (
+              <div className="text-center py-8">
+                <MessageCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <p className="text-gray-500">No active swap requests</p>
+                <p className="text-sm text-gray-400 mt-2">
+                  Start by offering days or requesting available days from other owners
+                </p>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
 const PropertyDashboard = ({ properties, selectedPropertyId, onBack, onPropertySelect }) => {
   const [property, setProperty] = useState(null);
   const [schedule, setSchedule] = useState(null);
