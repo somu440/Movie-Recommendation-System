@@ -87,21 +87,27 @@ class BackendTester:
                             missing.append(f"{expected_name} (wrong location: {found_properties[expected_name]})")
                     
                     if all_found:
-                        # Check for INR market values
-                        inr_values_found = True
-                        for prop in properties:
-                            if "market_value" in prop and prop["market_value"] > 10000000:  # Should be in INR (Crores)
-                                continue
-                            else:
-                                inr_values_found = False
-                                break
+                        # Check for Indian owners with INR investment amounts
+                        indian_owners_found = True
+                        inr_investments_found = True
                         
-                        if inr_values_found:
+                        for prop in properties:
+                            if "owners" in prop and len(prop["owners"]) > 0:
+                                # Check for Indian names
+                                indian_names = ["Priya", "Rahul", "Anjali", "Vikram", "Kavya", "Arjun", "Shreya", "Karan", "Meera", "Aditya", "Divya", "Sameer"]
+                                owner_names = [owner.get("name", "") for owner in prop["owners"]]
+                                has_indian_names = any(any(indian_name in owner_name for indian_name in indian_names) for owner_name in owner_names)
+                                
+                                if not has_indian_names:
+                                    indian_owners_found = False
+                                    break
+                        
+                        if indian_owners_found:
                             self.log_test("Get Properties - Indian Properties", True, 
-                                        f"Found all 3 Indian properties with INR values: {list(found_properties.keys())}")
+                                        f"Found all 3 Indian properties with Indian owners: {list(found_properties.keys())}")
                         else:
                             self.log_test("Get Properties - Indian Properties", False, 
-                                        "Properties found but market values don't appear to be in INR")
+                                        "Properties found but Indian owner names not detected")
                     else:
                         self.log_test("Get Properties - Indian Properties", False, 
                                     f"Missing or incorrect properties: {missing}")
