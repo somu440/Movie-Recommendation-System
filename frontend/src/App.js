@@ -8,13 +8,63 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
-import { CalendarDays, Users, Home, BarChart3, Sparkles, Trophy, Clock, TrendingUp } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CalendarDays, Users, Home, BarChart3, Sparkles, Trophy, Clock, TrendingUp, ArrowLeft, Building, Mountain, Building2, Waves } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+const PropertyTypeIcon = ({ type, className = "w-5 h-5" }) => {
+  const icons = {
+    oceanfront_villa: <Waves className={className} />,
+    mountain_cabin: <Mountain className={className} />,
+    city_penthouse: <Building2 className={className} />,
+    beachfront_house: <Waves className={className} />
+  };
+  return icons[type] || <Home className={className} />;
+};
+
 const LandingPage = () => {
   const [showDashboard, setShowDashboard] = useState(false);
+  const [selectedPropertyId, setSelectedPropertyId] = useState(null);
+  const [properties, setProperties] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    loadPropertiesAndStats();
+  }, []);
+
+  const loadPropertiesAndStats = async () => {
+    try {
+      const [propertiesResponse, statsResponse] = await Promise.all([
+        axios.get(`${API}/properties`),
+        axios.get(`${API}/stats`)
+      ]);
+      setProperties(propertiesResponse.data);
+      setStats(statsResponse.data);
+    } catch (error) {
+      console.error('Error loading data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePropertySelect = (propertyId) => {
+    setSelectedPropertyId(propertyId);
+    setShowDashboard(true);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-amber-50 via-cream-100 to-warm-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-amber-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-lg text-gray-600">Loading Elite Properties...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-cream-100 to-warm-gray-50">
@@ -26,16 +76,23 @@ const LandingPage = () => {
               <div className="w-10 h-10 bg-gradient-to-r from-amber-600 to-orange-600 rounded-xl flex items-center justify-center">
                 <Home className="w-6 h-6 text-white" />
               </div>
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-amber-800 to-orange-700 bg-clip-text text-transparent">
-                Elite Vacation Homes
-              </h1>
+              <div>
+                <h1 className="text-2xl font-bold bg-gradient-to-r from-amber-800 to-orange-700 bg-clip-text text-transparent">
+                  Elite Vacation Homes
+                </h1>
+                {stats && (
+                  <p className="text-xs text-gray-500">
+                    {stats.total_properties} Properties • {stats.total_owners} Co-Owners
+                  </p>
+                )}
+              </div>
             </div>
             <Button 
               onClick={() => setShowDashboard(true)}
               className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white px-6 py-2 rounded-full font-medium transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-              data-testid="try-smartstay-btn"
+              data-testid="browse-properties-btn"
             >
-              Try SmartStay™
+              Browse Properties
             </Button>
           </div>
         </div>
@@ -48,12 +105,12 @@ const LandingPage = () => {
             <div className="container mx-auto text-center">
               <div className="max-w-4xl mx-auto">
                 <Badge className="mb-6 bg-amber-100 text-amber-800 px-4 py-2 text-sm font-medium rounded-full border border-amber-200">
-                  🏆 Fractional Luxury Ownership
+                  🏆 Fractional Luxury Ownership Platform
                 </Badge>
                 <h1 className="text-6xl lg:text-7xl font-bold text-gray-900 mb-8 leading-tight">
                   Own Your Dream
                   <span className="block bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
-                    Vacation Home
+                    Vacation Homes
                   </span>
                 </h1>
                 <p className="text-xl text-gray-600 mb-12 max-w-3xl mx-auto leading-relaxed">
@@ -68,7 +125,7 @@ const LandingPage = () => {
                     data-testid="get-started-btn"
                   >
                     <Sparkles className="w-5 h-5 mr-2" />
-                    Experience SmartStay™
+                    Explore Portfolio
                   </Button>
                   <Button 
                     variant="outline" 
@@ -83,60 +140,81 @@ const LandingPage = () => {
             </div>
           </section>
 
-          {/* Featured Property */}
+          {/* Properties Portfolio */}
           <section className="py-16 px-6 bg-white/40 backdrop-blur-sm">
             <div className="container mx-auto">
-              <div className="max-w-6xl mx-auto">
-                <div className="text-center mb-12">
-                  <h2 className="text-4xl font-bold text-gray-900 mb-4">Featured Property</h2>
-                  <p className="text-lg text-gray-600">Discover luxury living redefined</p>
-                </div>
-                
-                <Card className="overflow-hidden shadow-2xl border-0 bg-white/90 backdrop-blur-md">
-                  <div className="grid lg:grid-cols-2 gap-0">
-                    <div className="relative h-80 lg:h-full">
+              <div className="text-center mb-12">
+                <h2 className="text-4xl font-bold text-gray-900 mb-4">Luxury Properties Portfolio</h2>
+                <p className="text-lg text-gray-600">Discover premium vacation homes across stunning destinations</p>
+              </div>
+              
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
+                {properties.slice(0, 3).map((property) => (
+                  <Card key={property.id} className="overflow-hidden shadow-xl border-0 bg-white/90 backdrop-blur-md hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 cursor-pointer group">
+                    <div className="relative h-48">
                       <img 
-                        src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750"
-                        alt="Villa Serenity - Luxury Oceanfront Villa"
-                        className="w-full h-full object-cover"
+                        src={property.image_url}
+                        alt={property.name}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                       />
                       <div className="absolute top-4 left-4">
-                        <Badge className="bg-emerald-600 text-white px-3 py-1">
+                        <Badge className="bg-emerald-600 text-white px-3 py-1 flex items-center space-x-1">
+                          <PropertyTypeIcon type={property.property_type} className="w-3 h-3" />
+                          <span>{property.owners.length} Co-Owners</span>
+                        </Badge>
+                      </div>
+                      <div className="absolute top-4 right-4">
+                        <Badge className="bg-white/90 text-gray-800 px-3 py-1">
                           Available Shares
                         </Badge>
                       </div>
                     </div>
-                    <div className="p-8 lg:p-12">
-                      <h3 className="text-3xl font-bold text-gray-900 mb-4">Villa Serenity</h3>
-                      <p className="text-lg text-amber-700 mb-4 font-medium">📍 Malibu, California</p>
-                      <p className="text-gray-600 mb-8 leading-relaxed">
-                        Stunning oceanfront villa with infinity pool and private beach access. 
-                        Experience luxury living with panoramic ocean views and world-class amenities.
+                    <CardContent className="p-6">
+                      <h3 className="text-xl font-bold text-gray-900 mb-2">{property.name}</h3>
+                      <p className="text-amber-700 mb-3 font-medium">📍 {property.location}</p>
+                      <p className="text-gray-600 text-sm mb-4 leading-relaxed line-clamp-2">
+                        {property.description}
                       </p>
                       
-                      <div className="grid grid-cols-2 gap-6 mb-8">
-                        <div className="text-center p-4 bg-amber-50 rounded-xl">
-                          <div className="text-2xl font-bold text-amber-700">5</div>
-                          <div className="text-sm text-gray-600">Co-Owners</div>
-                        </div>
-                        <div className="text-center p-4 bg-emerald-50 rounded-xl">
-                          <div className="text-2xl font-bold text-emerald-700">6-13</div>
-                          <div className="text-sm text-gray-600">Weeks/Year</div>
-                        </div>
+                      <div className="flex flex-wrap gap-2 mb-4">
+                        {property.amenities.slice(0, 3).map((amenity, index) => (
+                          <Badge key={index} variant="outline" className="text-xs">
+                            {amenity}
+                          </Badge>
+                        ))}
+                        {property.amenities.length > 3 && (
+                          <Badge variant="outline" className="text-xs">
+                            +{property.amenities.length - 3} more
+                          </Badge>
+                        )}
                       </div>
                       
                       <Button 
-                        onClick={() => setShowDashboard(true)}
-                        className="w-full bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white py-3 rounded-xl font-semibold transition-all duration-300 shadow-lg hover:shadow-xl"
-                        data-testid="view-scheduling-btn"
+                        onClick={() => handlePropertySelect(property.id)}
+                        className="w-full bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white py-2 rounded-xl font-semibold transition-all duration-300"
+                        data-testid={`view-property-${property.id}`}
                       >
-                        <Calendar className="w-5 h-5 mr-2" />
-                        View SmartStay™ Scheduling
+                        <Calendar className="w-4 h-4 mr-2" />
+                        View SmartStay™ Schedule
                       </Button>
-                    </div>
-                  </div>
-                </Card>
+                    </CardContent>
+                  </Card>
+                ))}
               </div>
+              
+              {properties.length > 3 && (
+                <div className="text-center mt-8">
+                  <Button 
+                    onClick={() => setShowDashboard(true)}
+                    variant="outline"
+                    size="lg"
+                    className="border-2 border-amber-600 text-amber-700 hover:bg-amber-50 px-8 py-3 rounded-full font-semibold"
+                    data-testid="view-all-properties-btn"
+                  >
+                    View All {properties.length} Properties
+                  </Button>
+                </div>
+              )}
             </div>
           </section>
 
@@ -146,7 +224,7 @@ const LandingPage = () => {
               <div className="text-center mb-16">
                 <h2 className="text-4xl font-bold text-gray-900 mb-4">Powered by AI Innovation</h2>
                 <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                  Our proprietary SmartStay™ algorithm eliminates scheduling conflicts and ensures fair usage distribution
+                  Our proprietary SmartStay™ algorithm eliminates scheduling conflicts and ensures fair usage distribution across all properties
                 </p>
               </div>
               
@@ -157,7 +235,7 @@ const LandingPage = () => {
                   </div>
                   <h3 className="text-xl font-bold text-gray-900 mb-4">Smart Pricing</h3>
                   <p className="text-gray-600 leading-relaxed">
-                    ML models analyze market data and co-ownership variables for optimal fractional share pricing
+                    ML models analyze market data and co-ownership variables for optimal fractional share pricing across properties
                   </p>
                 </Card>
                 
@@ -167,7 +245,7 @@ const LandingPage = () => {
                   </div>
                   <h3 className="text-xl font-bold text-gray-900 mb-4">SmartStay™ Scheduling</h3>
                   <p className="text-gray-600 leading-relaxed">
-                    Proprietary algorithms ensure equitable scheduling among co-owners, fairly distributing peak seasons
+                    Proprietary algorithms ensure equitable scheduling among co-owners, fairly distributing peak seasons across all properties
                   </p>
                 </Card>
                 
@@ -177,7 +255,7 @@ const LandingPage = () => {
                   </div>
                   <h3 className="text-xl font-bold text-gray-900 mb-4">Predictive Maintenance</h3>
                   <p className="text-gray-600 leading-relaxed">
-                    IoT integration predicts system failures before they occur, ensuring seamless vacation experiences
+                    IoT integration predicts system failures before they occur across the entire portfolio, ensuring seamless experiences
                   </p>
                 </Card>
               </div>
@@ -185,33 +263,43 @@ const LandingPage = () => {
           </section>
         </div>
       ) : (
-        <SmartStayDashboard onBack={() => setShowDashboard(false)} />
+        <PropertyDashboard 
+          properties={properties} 
+          selectedPropertyId={selectedPropertyId}
+          onBack={() => setShowDashboard(false)}
+          onPropertySelect={setSelectedPropertyId}
+        />
       )}
     </div>
   );
 };
 
-const SmartStayDashboard = ({ onBack }) => {
+const PropertyDashboard = ({ properties, selectedPropertyId, onBack, onPropertySelect }) => {
   const [property, setProperty] = useState(null);
   const [schedule, setSchedule] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [calendarData, setCalendarData] = useState({});
 
+  // Default to first property if none selected
+  const currentPropertyId = selectedPropertyId || (properties.length > 0 ? properties[0].id : null);
+
   useEffect(() => {
-    loadPropertyAndSchedule();
-  }, [selectedYear]);
+    if (currentPropertyId) {
+      loadPropertyAndSchedule();
+    }
+  }, [currentPropertyId, selectedYear]);
 
   const loadPropertyAndSchedule = async () => {
     try {
       setLoading(true);
       
       // Load property data
-      const propertyResponse = await axios.get(`${API}/properties/prop_1`);
+      const propertyResponse = await axios.get(`${API}/properties/${currentPropertyId}`);
       setProperty(propertyResponse.data);
       
       // Generate optimized schedule
-      const scheduleResponse = await axios.get(`${API}/schedule/prop_1/${selectedYear}`);
+      const scheduleResponse = await axios.get(`${API}/schedule/${currentPropertyId}/${selectedYear}`);
       setSchedule(scheduleResponse.data);
       
       // Process calendar data
@@ -235,14 +323,31 @@ const SmartStayDashboard = ({ onBack }) => {
 
   const getOwnerColor = (ownerId) => {
     const colors = {
-      'owner_1': 'bg-blue-500',
-      'owner_2': 'bg-green-500', 
-      'owner_3': 'bg-purple-500',
-      'owner_4': 'bg-orange-500',
-      'owner_5': 'bg-pink-500'
+      'owner_sarah': 'bg-blue-500',
+      'owner_michael': 'bg-green-500', 
+      'owner_jennifer': 'bg-purple-500',
+      'owner_david': 'bg-orange-500',
+      'owner_lisa': 'bg-pink-500',
+      'owner_james': 'bg-indigo-500',
+      'owner_emma': 'bg-teal-500',
+      'owner_robert': 'bg-red-500',
+      'owner_sophia': 'bg-yellow-500',
+      'owner_alexander': 'bg-gray-600',
+      'owner_olivia': 'bg-cyan-500',
+      'owner_william': 'bg-rose-500'
     };
     return colors[ownerId] || 'bg-gray-500';
   };
+
+  if (!properties.length) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-amber-50 via-cream-100 to-warm-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-lg text-gray-600">No properties found</p>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -268,12 +373,32 @@ const SmartStayDashboard = ({ onBack }) => {
                 className="text-gray-600 hover:text-gray-900"
                 data-testid="back-to-home-btn"
               >
-                ← Back to Home
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back to Properties
               </Button>
               <div className="h-6 w-px bg-gray-300"></div>
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">SmartStay™ Dashboard</h1>
-                <p className="text-sm text-gray-600">{property?.name} • {selectedYear}</p>
+              <div className="flex items-center space-x-3">
+                <Select value={currentPropertyId} onValueChange={onPropertySelect}>
+                  <SelectTrigger className="w-64" data-testid="property-selector">
+                    <SelectValue placeholder="Select property" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {properties.map((prop) => (
+                      <SelectItem key={prop.id} value={prop.id}>
+                        <div className="flex items-center space-x-2">
+                          <PropertyTypeIcon type={prop.property_type} className="w-4 h-4" />
+                          <span>{prop.name}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {property && (
+                  <div>
+                    <h1 className="text-xl font-bold text-gray-900">SmartStay™ Dashboard</h1>
+                    <p className="text-sm text-gray-600">{property.location} • {selectedYear}</p>
+                  </div>
+                )}
               </div>
             </div>
             <div className="flex items-center space-x-4">
@@ -377,6 +502,34 @@ const SmartStayDashboard = ({ onBack }) => {
 
               {/* Legend and Stats */}
               <div className="space-y-6">
+                {/* Property Info */}
+                {property && (
+                  <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+                    <CardHeader>
+                      <CardTitle className="flex items-center">
+                        <PropertyTypeIcon type={property.property_type} className="w-5 h-5 mr-2 text-amber-600" />
+                        Property Details
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-3">
+                        <div>
+                          <img 
+                            src={property.image_url} 
+                            alt={property.name}
+                            className="w-full h-24 object-cover rounded-lg mb-3"
+                          />
+                        </div>
+                        <div>
+                          <h4 className="font-semibold text-gray-900">{property.name}</h4>
+                          <p className="text-sm text-gray-600">{property.location}</p>
+                          <p className="text-xs text-gray-500 mt-1">Max Occupancy: {property.max_occupancy}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
                 {/* Owner Legend */}
                 <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
                   <CardHeader>
@@ -550,7 +703,7 @@ const SmartStayDashboard = ({ onBack }) => {
               ))}
             </div>
           </TabsContent>
-        </Tabs>
+        </tabs>
       </div>
     </div>
   );
