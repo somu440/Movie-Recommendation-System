@@ -748,7 +748,7 @@ async def get_schedule(property_id: str, year: int):
     """Get optimized schedule for property and year"""
     
     # Find property
-    prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == request.property_id), None)
+    prop = next((p for p in SAMPLE_PROPERTIES if p["id"] == property_id), None)
     if not prop:
         raise HTTPException(status_code=404, detail="Property not found")
     
