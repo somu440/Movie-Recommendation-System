@@ -411,10 +411,13 @@ class BackendTester:
             property_id = self.properties[0]["id"]
             ownership_share = "1/4"  # Test with 1/4 share
             
-            # Use the correct endpoint format with proper URL encoding
-            import urllib.parse
-            encoded_share = urllib.parse.quote(ownership_share, safe='')
-            response = self.session.get(f"{BASE_URL}/pricing/{property_id}/{encoded_share}")
+            # Use the POST endpoint for pricing calculation
+            pricing_data = {
+                "property_id": property_id,
+                "ownership_share": ownership_share
+            }
+            
+            response = self.session.post(f"{BASE_URL}/pricing/calculate", json=pricing_data)
             
             if response.status_code == 200:
                 valuation = response.json()
@@ -435,8 +438,9 @@ class BackendTester:
                 if inr_values_correct:
                     roi = valuation.get("annual_roi_estimate", 0)
                     if roi > 0:
+                        market_value = valuation.get('current_market_value', 0)
                         self.log_test("Smart Pricing INR Valuation", True, 
-                                    f"Valuation: ₹{valuation.get('current_market_value', 0):,.0f}, ROI: {roi}%")
+                                    f"Valuation: ₹{market_value:,.0f}, ROI: {roi}%, Daily: ₹{valuation.get('price_per_day', 0):,.0f}")
                     else:
                         self.log_test("Smart Pricing INR Valuation", False, "ROI calculation missing or invalid")
                 else:
