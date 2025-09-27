@@ -411,8 +411,10 @@ class BackendTester:
             property_id = self.properties[0]["id"]
             ownership_share = "1/4"  # Test with 1/4 share
             
-            # Use the correct endpoint format
-            response = self.session.get(f"{BASE_URL}/pricing/{property_id}/{ownership_share}")
+            # Use the correct endpoint format with proper URL encoding
+            import urllib.parse
+            encoded_share = urllib.parse.quote(ownership_share, safe='')
+            response = self.session.get(f"{BASE_URL}/pricing/{property_id}/{encoded_share}")
             
             if response.status_code == 200:
                 valuation = response.json()
