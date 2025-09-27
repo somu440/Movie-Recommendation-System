@@ -750,8 +750,18 @@ def calculate_property_health_score(property_id: str) -> PropertyHealthStatus:
     
     # Get recent sensor readings (last 24 hours)
     recent_cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
-    recent_readings = [r for r in SENSOR_READINGS if r["property_id"] == property_id 
-                      and datetime.fromisoformat(r["timestamp"].replace("Z", "+00:00")) > recent_cutoff]
+    recent_readings = []
+    
+    for r in SENSOR_READINGS:
+        if r["property_id"] == property_id:
+            # Handle both datetime objects and ISO strings
+            if isinstance(r["timestamp"], str):
+                reading_time = datetime.fromisoformat(r["timestamp"].replace("Z", "+00:00"))
+            else:
+                reading_time = r["timestamp"]
+            
+            if reading_time > recent_cutoff:
+                recent_readings.append(r)
     
     # Get active alerts
     active_alerts = [a for a in MAINTENANCE_ALERTS if a["property_id"] == property_id 
