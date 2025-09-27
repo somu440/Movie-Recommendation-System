@@ -403,7 +403,8 @@ class BackendTester:
             property_id = self.properties[0]["id"]
             ownership_share = "1/4"  # Test with 1/4 share
             
-            response = self.session.get(f"{BASE_URL}/pricing/{property_id}/valuation?ownership_share={ownership_share}")
+            # Use the correct endpoint format
+            response = self.session.get(f"{BASE_URL}/pricing/{property_id}/{ownership_share}")
             
             if response.status_code == 200:
                 valuation = response.json()
