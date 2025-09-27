@@ -274,6 +274,377 @@ const LandingPage = () => {
   );
 };
 
+const InvestmentDashboard = ({ property, currentPropertyId }) => {
+  const [portfolioData, setPortfolioData] = useState(null);
+  const [marketData, setMarketData] = useState([]);
+  const [selectedOwner, setSelectedOwner] = useState("owner_sarah");
+  const [ownerPerformance, setOwnerPerformance] = useState(null);
+  const [shareValuation, setShareValuation] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (currentPropertyId) {
+      loadInvestmentData();
+    }
+  }, [currentPropertyId, selectedOwner]);
+
+  const loadInvestmentData = async () => {
+    try {
+      setLoading(true);
+      
+      // Load portfolio overview
+      const portfolioResponse = await axios.get(`${API}/investment/${currentPropertyId}/portfolio`);
+      setPortfolioData(portfolioResponse.data);
+
+      // Load market data
+      const marketResponse = await axios.get(`${API}/pricing/market-data`);
+      setMarketData(marketResponse.data);
+
+      // Load owner performance
+      if (selectedOwner) {
+        const performanceResponse = await axios.get(`${API}/investment/${currentPropertyId}/owners/${selectedOwner}/performance`);
+        setOwnerPerformance(performanceResponse.data);
+
+        // Load share valuation
+        const owner = property?.owners.find(o => o.id === selectedOwner);
+        if (owner) {
+          const valuationResponse = await axios.post(`${API}/pricing/calculate`, {
+            property_id: currentPropertyId,
+            ownership_share: owner.ownership_share
+          });
+          setShareValuation(valuationResponse.data);
+        }
+      }
+      
+    } catch (error) {
+      console.error('Error loading investment data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getRiskColor = (risk) => {
+    switch (risk) {
+      case 'low': return 'text-green-600 bg-green-100';
+      case 'medium': return 'text-yellow-600 bg-yellow-100';
+      case 'high': return 'text-red-600 bg-red-100';
+      default: return 'text-gray-600 bg-gray-100';
+    }
+  };
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const formatPercentage = (value) => {
+    return `${value >= 0 ? '+' : ''}${value.toFixed(1)}%`;
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="w-8 h-8 border-4 border-amber-600 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Portfolio Overview */}
+      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-gray-600">Total Portfolio Value</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-emerald-600" data-testid="portfolio-value">
+              {portfolioData ? formatCurrency(portfolioData.total_current_value) : '$0'}
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              Market Value: {portfolioData ? formatCurrency(portfolioData.total_property_value) : '$0'}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-gray-600">Total Invested</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-blue-600" data-testid="total-invested">
+              {portfolioData ? formatCurrency(portfolioData.total_invested) : '$0'}
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              {portfolioData?.owner_count || 0} Co-Owners
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-gray-600">Portfolio ROI</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-green-600" data-testid="portfolio-roi">
+              {portfolioData ? formatPercentage(portfolioData.portfolio_roi) : '0%'}
+            </div>
+            <p className="text-xs text-gray-500 mt-1">Annual Return</p>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-gray-600">Market Trend</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center space-x-2">
+              <TrendingUp className="w-8 h-8 text-green-500" />
+              <div>
+                <div className="text-2xl font-bold text-green-600">Rising</div>
+                <p className="text-xs text-gray-500">8.5% Appreciation</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-8">
+        {/* Owner Performance */}
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Briefcase className="w-5 h-5 mr-2 text-blue-600" />
+              Owner Investment Performance
+            </CardTitle>
+            <Select value={selectedOwner} onValueChange={setSelectedOwner}>
+              <SelectTrigger className="w-64" data-testid="owner-selector">
+                <SelectValue placeholder="Select owner" />
+              </SelectTrigger>
+              <SelectContent>
+                {property?.owners.map((owner) => (
+                  <SelectItem key={owner.id} value={owner.id}>
+                    {owner.name} ({owner.ownership_share})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </CardHeader>
+          <CardContent>
+            {ownerPerformance ? (
+              <div className="space-y-6">
+                {/* Investment Summary */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="text-center p-4 bg-blue-50 rounded-lg">
+                    <div className="text-2xl font-bold text-blue-700">
+                      {formatCurrency(ownerPerformance.initial_investment)}
+                    </div>
+                    <div className="text-sm text-gray-600">Initial Investment</div>
+                  </div>
+                  <div className="text-center p-4 bg-green-50 rounded-lg">
+                    <div className="text-2xl font-bold text-green-700">
+                      {formatCurrency(ownerPerformance.current_value)}
+                    </div>
+                    <div className="text-sm text-gray-600">Current Value</div>
+                  </div>
+                </div>
+
+                {/* Performance Metrics */}
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span className="font-medium text-gray-900">Total Return</span>
+                    <span className={`font-bold ${ownerPerformance.total_return >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      {formatCurrency(ownerPerformance.total_return)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span className="font-medium text-gray-900">Annual ROI</span>
+                    <span className={`font-bold ${ownerPerformance.annual_roi >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      {formatPercentage(ownerPerformance.annual_roi)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span className="font-medium text-gray-900">Market Appreciation</span>
+                    <span className="font-bold text-blue-600">
+                      {formatPercentage(ownerPerformance.market_appreciation)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span className="font-medium text-gray-900">Days Used YTD</span>
+                    <span className="font-bold text-gray-900">
+                      {ownerPerformance.days_used_ytd} days
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span className="font-medium text-gray-900">Cost per Day</span>
+                    <span className="font-bold text-gray-900">
+                      {formatCurrency(ownerPerformance.cost_per_day_actual)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span className="font-medium text-gray-900">Rental Income Potential</span>
+                    <span className="font-bold text-green-600">
+                      {formatCurrency(ownerPerformance.rental_income_potential)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <PieChart className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <p className="text-gray-500">Select an owner to view performance</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Smart Pricing Valuation */}
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <DollarSign className="w-5 h-5 mr-2 text-green-600" />
+              Smart Pricing Valuation
+            </CardTitle>
+            <p className="text-sm text-gray-600">AI-powered market analysis</p>
+          </CardHeader>
+          <CardContent>
+            {shareValuation ? (
+              <div className="space-y-6">
+                {/* Current Valuation */}
+                <div className="text-center p-6 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-200">
+                  <div className="text-3xl font-bold text-green-700 mb-2">
+                    {formatCurrency(shareValuation.recommended_price)}
+                  </div>
+                  <div className="text-sm text-gray-600 mb-1">Recommended Share Price</div>
+                  <div className="text-xs text-gray-500">
+                    Market Value: {formatCurrency(shareValuation.current_market_value)}
+                  </div>
+                </div>
+
+                {/* Pricing Breakdown */}
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">Price per Day</span>
+                    <span className="font-bold text-gray-900">
+                      {formatCurrency(shareValuation.price_per_day)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">Expected Annual ROI</span>
+                    <span className="font-bold text-green-600">
+                      {formatPercentage(shareValuation.annual_roi_estimate)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">Investment Risk</span>
+                    <Badge className={`capitalize ${getRiskColor(shareValuation.investment_risk)}`}>
+                      {shareValuation.investment_risk}
+                    </Badge>
+                  </div>
+                </div>
+
+                {/* Market Factors */}
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-900 mb-3">Market Factors</h4>
+                  <div className="space-y-2">
+                    {Object.entries(shareValuation.market_factors).map(([factor, value]) => (
+                      <div key={factor} className="flex justify-between items-center">
+                        <span className="text-xs text-gray-600 capitalize">
+                          {factor.replace('_', ' ')}
+                        </span>
+                        <div className="flex items-center">
+                          <div className="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                            <div 
+                              className="bg-blue-600 h-2 rounded-full" 
+                              style={{width: `${Math.min(value * 100, 100)}%`}}
+                            ></div>
+                          </div>
+                          <span className="text-xs font-medium text-gray-900">
+                            {(value * 100).toFixed(0)}%
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <DollarSign className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <p className="text-gray-500">Loading pricing analysis...</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Market Data */}
+      <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-md">
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <TrendingUp className="w-5 h-5 mr-2 text-purple-600" />
+            Market Intelligence
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid md:grid-cols-3 gap-6">
+            {marketData.map((market, index) => (
+              <Card key={index} className="p-4 border border-gray-200">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="font-semibold text-gray-900">{market.location}</h4>
+                  <Badge className={`capitalize ${
+                    market.market_trend === 'rising' ? 'bg-green-100 text-green-800' :
+                    market.market_trend === 'stable' ? 'bg-blue-100 text-blue-800' :
+                    'bg-red-100 text-red-800'
+                  }`}>
+                    {market.market_trend}
+                  </Badge>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-xs text-gray-600">Avg Property Value</span>
+                    <span className="text-xs font-medium">
+                      {formatCurrency(market.avg_property_value)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-xs text-gray-600">Daily Rental Rate</span>
+                    <span className="text-xs font-medium">
+                      {formatCurrency(market.avg_rental_rate_daily)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-xs text-gray-600">Annual Appreciation</span>
+                    <span className="text-xs font-medium text-green-600">
+                      +{market.appreciation_rate_annual}%
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-xs text-gray-600">Tourism Index</span>
+                    <span className="text-xs font-medium">
+                      {market.tourism_index}/100
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-xs text-gray-600">Demand Score</span>
+                    <span className="text-xs font-medium">
+                      {market.demand_score}/100
+                    </span>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
 const IoTDashboard = ({ property, currentPropertyId }) => {
   const [propertyHealth, setPropertyHealth] = useState(null);
   const [alerts, setAlerts] = useState([]);
