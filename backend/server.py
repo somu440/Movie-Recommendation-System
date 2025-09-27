@@ -2023,17 +2023,31 @@ async def create_payment_order(request: PaymentOrderRequest):
         # Convert amount from INR to paise (multiply by 100)
         amount_paise = int(request.amount * 100)
         
-        # Create Razorpay order
-        razorpay_order = razorpay_client.order.create({
-            "amount": amount_paise,
-            "currency": "INR",
-            "payment_capture": 1,  # Auto-capture payments
-            "notes": {
-                "property_id": request.property_id,
-                "owner_id": request.owner_id,
-                "transaction_type": request.transaction_type.value
+        # Check if we're in demo/test mode (using default test keys)
+        razorpay_key_id = os.environ.get('RAZORPAY_KEY_ID', 'rzp_test_1234567890123456')
+        is_demo_mode = razorpay_key_id == 'rzp_test_1234567890123456'
+        
+        if is_demo_mode:
+            # Demo mode - create mock Razorpay order
+            razorpay_order = {
+                "id": f"order_demo_{uuid.uuid4().hex[:12]}",
+                "amount": amount_paise,
+                "currency": "INR",
+                "status": "created"
             }
-        })
+            logger.info(f"Demo mode: Created mock payment order for ₹{request.amount:,.0f}")
+        else:
+            # Production mode - create actual Razorpay order
+            razorpay_order = razorpay_client.order.create({
+                "amount": amount_paise,
+                "currency": "INR",
+                "payment_capture": 1,  # Auto-capture payments
+                "notes": {
+                    "property_id": request.property_id,
+                    "owner_id": request.owner_id,
+                    "transaction_type": request.transaction_type.value
+                }
+            })
         
         # Create payment order record
         payment_order = PaymentOrder(
@@ -2056,7 +2070,8 @@ async def create_payment_order(request: PaymentOrderRequest):
             "razorpay_order_id": razorpay_order["id"],
             "amount": amount_paise,
             "currency": "INR",
-            "key": os.environ.get('RAZORPAY_KEY_ID'),
+            "key": razorpay_key_id,
+            "demo_mode": is_demo_mode,
             "metadata": {
                 "property_id": request.property_id,
                 "owner_id": request.owner_id,
