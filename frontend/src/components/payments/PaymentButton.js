@@ -197,6 +197,8 @@ const PaymentButton = ({
     }
   };
 
+  const isDemo = RAZORPAY_KEY_ID.includes('test_1234567890123456');
+
   return (
     <Button
       onClick={handlePayment}
@@ -209,12 +211,12 @@ const PaymentButton = ({
       {loading ? (
         <>
           <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-          Processing...
+          {isDemo ? 'Demo Processing...' : 'Processing...'}
         </>
       ) : (
         <>
           {getPaymentIcon()}
-          {children || `Pay ${formatCurrency(amount)}`}
+          {children || `${isDemo ? 'Demo: ' : ''}Pay ${formatCurrency(amount)}`}
         </>
       )}
     </Button>
