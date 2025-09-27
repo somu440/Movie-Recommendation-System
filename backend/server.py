@@ -2015,6 +2015,229 @@ async def get_platform_stats():
                                    if isinstance(r.get("timestamp"), str) and datetime.fromisoformat(r["timestamp"].replace("Z", "+00:00")) > datetime.now(timezone.utc) - timedelta(hours=24)])
     }
 
+# Payment Routes - Razorpay Integration
+@api_router.post("/payments/create-order", response_model=Dict[str, Any])
+async def create_payment_order(request: PaymentOrderRequest):
+    """Create a Razorpay payment order for property transactions"""
+    try:
+        # Convert amount from INR to paise (multiply by 100)
+        amount_paise = int(request.amount * 100)
+        
+        # Create Razorpay order
+        razorpay_order = razorpay_client.order.create({
+            "amount": amount_paise,
+            "currency": "INR",
+            "payment_capture": 1,  # Auto-capture payments
+            "notes": {
+                "property_id": request.property_id,
+                "owner_id": request.owner_id,
+                "transaction_type": request.transaction_type.value
+            }
+        })
+        
+        # Create payment order record
+        payment_order = PaymentOrder(
+            razorpay_order_id=razorpay_order["id"],
+            property_id=request.property_id,
+            owner_id=request.owner_id,
+            transaction_type=request.transaction_type,
+            amount=amount_paise,
+            metadata=request.metadata
+        )
+        
+        # Store in database (in production, this would be MongoDB)
+        # For now, we'll use in-memory storage
+        if not hasattr(create_payment_order, "orders"):
+            create_payment_order.orders = {}
+        create_payment_order.orders[payment_order.id] = payment_order.dict()
+        
+        return {
+            "order_id": payment_order.id,
+            "razorpay_order_id": razorpay_order["id"],
+            "amount": amount_paise,
+            "currency": "INR",
+            "key": os.environ.get('RAZORPAY_KEY_ID'),
+            "metadata": {
+                "property_id": request.property_id,
+                "owner_id": request.owner_id,
+                "transaction_type": request.transaction_type.value,
+                "amount_inr": request.amount
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"Error creating payment order: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to create payment order: {str(e)}")
+
+@api_router.post("/payments/verify")
+async def verify_payment(request: Request):
+    """Verify payment signature and update order status"""
+    try:
+        body = await request.json()
+        
+        # Extract Razorpay response
+        razorpay_order_id = body.get("razorpay_order_id")
+        razorpay_payment_id = body.get("razorpay_payment_id")
+        razorpay_signature = body.get("razorpay_signature")
+        
+        # Verify signature
+        try:
+            razorpay_client.utility.verify_payment_signature({
+                'razorpay_order_id': razorpay_order_id,
+                'razorpay_payment_id': razorpay_payment_id,
+                'razorpay_signature': razorpay_signature
+            })
+            signature_valid = True
+        except:
+            signature_valid = False
+        
+        if not signature_valid:
+            raise HTTPException(status_code=400, detail="Invalid payment signature")
+        
+        # Find and update payment order
+        orders = getattr(create_payment_order, "orders", {})
+        payment_order = None
+        for order_id, order_data in orders.items():
+            if order_data["razorpay_order_id"] == razorpay_order_id:
+                payment_order = order_data
+                payment_order["status"] = PaymentStatus.PAID.value
+                payment_order["updated_at"] = datetime.now(timezone.utc).isoformat()
+                break
+        
+        if not payment_order:
+            raise HTTPException(status_code=404, detail="Payment order not found")
+        
+        # Create transaction record
+        transaction = PaymentTransaction(
+            order_id=payment_order["id"],
+            razorpay_payment_id=razorpay_payment_id,
+            status=PaymentStatus.PAID,
+            amount_paid=payment_order["amount"],
+            captured_at=datetime.now(timezone.utc)
+        )
+        
+        # Store transaction (in production, this would be MongoDB)
+        if not hasattr(verify_payment, "transactions"):
+            verify_payment.transactions = {}
+        verify_payment.transactions[transaction.id] = transaction.dict()
+        
+        return {
+            "success": True,
+            "payment_id": razorpay_payment_id,
+            "order_id": payment_order["id"],
+            "amount_paid": payment_order["amount"] / 100,  # Convert back to INR
+            "status": "paid",
+            "message": "Payment verified successfully"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error verifying payment: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Payment verification failed: {str(e)}")
+
+@api_router.post("/payments/webhook")
+async def handle_payment_webhook(request: Request):
+    """Handle Razorpay webhooks for payment status updates"""
+    try:
+        # Get the raw body
+        body = await request.body()
+        signature = request.headers.get('X-Razorpay-Signature', '')
+        
+        # Verify webhook signature
+        webhook_secret = os.environ.get('RAZORPAY_WEBHOOK_SECRET', 'webhook_secret_test_123')
+        try:
+            razorpay_client.utility.verify_webhook_signature(
+                body.decode('utf-8'),
+                signature,
+                webhook_secret
+            )
+        except:
+            raise HTTPException(status_code=400, detail="Invalid webhook signature")
+        
+        # Parse webhook payload
+        payload = json.loads(body.decode('utf-8'))
+        event_type = payload.get('event')
+        
+        # Store webhook event (in production, this would be MongoDB)
+        webhook_event = PaymentWebhookEvent(
+            event=event_type,
+            payment_id=payload.get('payload', {}).get('payment', {}).get('entity', {}).get('id'),
+            order_id=payload.get('payload', {}).get('payment', {}).get('entity', {}).get('order_id'),
+            signature=signature,
+            payload=payload
+        )
+        
+        if not hasattr(handle_payment_webhook, "events"):
+            handle_payment_webhook.events = {}
+        handle_payment_webhook.events[webhook_event.id] = webhook_event.dict()
+        
+        logger.info(f"Processed webhook event: {event_type}")
+        return {"status": "processed", "event": event_type}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error processing webhook: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Webhook processing failed: {str(e)}")
+
+@api_router.get("/payments/orders/{order_id}")
+async def get_payment_order(order_id: str):
+    """Get payment order details"""
+    orders = getattr(create_payment_order, "orders", {})
+    
+    if order_id not in orders:
+        raise HTTPException(status_code=404, detail="Payment order not found")
+    
+    order = orders[order_id]
+    return {
+        "order_id": order_id,
+        "property_id": order["property_id"],
+        "owner_id": order["owner_id"],
+        "transaction_type": order["transaction_type"],
+        "amount_inr": order["amount"] / 100,
+        "status": order["status"],
+        "created_at": order["created_at"],
+        "updated_at": order["updated_at"]
+    }
+
+@api_router.get("/payments/methods")
+async def get_payment_methods():
+    """Get available payment methods"""
+    return {
+        "methods": [
+            {
+                "type": "upi",
+                "name": "UPI",
+                "description": "Pay using UPI apps like PhonePe, Google Pay, Paytm",
+                "icon": "upi"
+            },
+            {
+                "type": "card",
+                "name": "Credit/Debit Card",
+                "description": "Visa, MasterCard, Rupay cards",
+                "icon": "card"
+            },
+            {
+                "type": "netbanking", 
+                "name": "Net Banking",
+                "description": "All major Indian banks supported",
+                "icon": "bank"
+            },
+            {
+                "type": "wallet",
+                "name": "Digital Wallets",
+                "description": "Paytm, PhonePe, Amazon Pay wallets",
+                "icon": "wallet"
+            }
+        ],
+        "supported_banks": [
+            "State Bank of India", "HDFC Bank", "ICICI Bank", "Axis Bank",
+            "Kotak Mahindra Bank", "Punjab National Bank", "Bank of Baroda",
+            "Canara Bank", "Union Bank", "IDFC First Bank"
+        ]
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 
